@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Postazioni Infermieri 2025</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg: #f4f2ee;
+    --surface: #ffffff;
+    --surface2: #f9f8f5;
+    --border: #e4e0d8;
+    --text: #1a1917;
+    --text2: #6b6660;
+    --text3: #9e9890;
+    --accent: #1a56a0;
+    --accent2: #e8f0fa;
+    --red: #b83232;
+    --green: #1a7a45;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 12px rgba(0,0,0,.04);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'DM Sans', system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 18px 32px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px; height: 36px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+  }
+
+  .logo-icon svg { width: 20px; height: 20px; fill: white; }
+
+  .logo-text { font-size: 15px; font-weight: 600; letter-spacing: -.3px; }
+  .logo-sub { font-size: 12px; color: var(--text2); font-weight: 400; }
+
+  .header-coord {
+    display: flex;
+    flex-direction: column;
+    padding-left: 20px;
+    margin-left: 20px;
+    border-left: 1px solid var(--border);
+  }
+
+  .coord-label { font-size: 10px; font-weight: 500; letter-spacing: .5px; text-transform: uppercase; color: var(--text3); }
+  .coord-name { font-size: 14px; font-weight: 600; color: var(--text); letter-spacing: -.2px; }
+
+  .header-right { display: flex; align-items: center; gap: 16px; }
+
+  .search-wrap {
+    position: relative;
+  }
+
+  .search-wrap input {
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    padding: 8px 12px 8px 36px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--surface2);
+    color: var(--text);
+    width: 260px;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+
+  .search-wrap input:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(26,86,160,.12);
+    background: var(--surface);
+  }
+
+  .search-wrap svg {
+    position: absolute; left: 10px; top: 50%; transform: translateY(-50%);
+    width: 16px; height: 16px; stroke: var(--text3); fill: none;
+  }
+
+  .badge {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    background: var(--accent2);
+    color: var(--accent);
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+
+  .container { display: flex; height: calc(100vh - 65px); }
+
+  .sidebar {
+    width: 280px;
+    flex-shrink: 0;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-track { background: transparent; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .sidebar-header {
+    padding: 14px 16px 10px;
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .6px;
+    text-transform: uppercase;
+    color: var(--text3);
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+
+  .inf-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 16px;
+    cursor: pointer;
+    transition: background .1s;
+    border-bottom: 1px solid transparent;
+  }
+
+  .inf-item:hover { background: var(--surface2); }
+
+  .inf-item.active {
+    background: var(--accent2);
+    border-color: var(--border);
+  }
+
+  .inf-item.active .inf-name { color: var(--accent); font-weight: 600; }
+
+  .inf-name { font-size: 13px; font-weight: 400; }
+  .inf-total {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    color: var(--text3);
+    background: var(--surface2);
+    padding: 2px 6px;
+    border-radius: 4px;
+    min-width: 32px;
+    text-align: center;
+  }
+
+  .inf-item.active .inf-total { background: rgba(26,86,160,.15); color: var(--accent); }
+
+  .inf-zero .inf-name { color: var(--text3); }
+
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    padding: 28px 32px;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .main::-webkit-scrollbar { width: 4px; }
+  .main::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  .operator-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    margin-bottom: 24px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .operator-name { font-size: 24px; font-weight: 600; letter-spacing: -.5px; }
+  .operator-meta { font-size: 13px; color: var(--text2); }
+
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin-bottom: 28px;
+  }
+
+  .metric {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    box-shadow: var(--shadow);
+  }
+
+  .metric-label {
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 6px;
+  }
+
+  .metric-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 26px;
+    font-weight: 500;
+    letter-spacing: -1px;
+    color: var(--text);
+  }
+
+  .metric-sub { font-size: 12px; color: var(--text3); margin-top: 3px; }
+
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+    margin-bottom: 20px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    box-shadow: var(--shadow);
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: .4px;
+    text-transform: uppercase;
+    color: var(--text3);
+    margin-bottom: 16px;
+  }
+
+  .chart-wrap { position: relative; height: 220px; }
+
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 5px;
+  }
+
+  .bar-label {
+    font-size: 12px;
+    color: var(--text2);
+    width: 88px;
+    text-align: right;
+    flex-shrink: 0;
+    font-weight: 500;
+  }
+
+  .bar-track {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 4px;
+    height: 20px;
+    overflow: hidden;
+  }
+
+  .bar-fill {
+    height: 100%;
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    transition: width .5s cubic-bezier(.4,0,.2,1);
+  }
+
+  .bar-val {
+    font-family: 'DM Mono', monospace;
+    font-size: 11px;
+    padding: 0 7px;
+    color: white;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+
+  .legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 16px;
+    margin-top: 12px;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    color: var(--text2);
+  }
+
+  .legend-dot {
+    width: 9px; height: 9px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .hm-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11px;
+  }
+
+  .hm-table th {
+    font-weight: 500;
+    color: var(--text3);
+    padding: 4px 5px;
+    text-align: center;
+    font-size: 10px;
+    letter-spacing: .3px;
+  }
+
+  .hm-table th:first-child { text-align: left; padding-left: 0; }
+
+  .hm-table td {
+    padding: 4px 5px;
+    text-align: center;
+    border-top: 1px solid var(--border);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .hm-table td:first-child {
+    text-align: left;
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+    padding-left: 0;
+    min-width: 90px;
+  }
+
+  .empty-state {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 300px;
+    color: var(--text3);
+    font-size: 14px;
+    gap: 8px;
+  }
+
+  .empty-state svg { width: 40px; height: 40px; opacity: .4; }
+
+  .no-results {
+    padding: 20px 16px;
+    text-align: center;
+    font-size: 13px;
+    color: var(--text3);
+  }
+
+  .print-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    background: var(--accent);
+    color: white;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: background .15s, transform .1s;
+    text-decoration: none;
+  }
+
+  .print-btn:hover { background: #1444820; }
+  .print-btn:active { transform: scale(.97); }
+  .print-btn svg { width: 15px; height: 15px; fill: none; stroke: white; stroke-width: 2; }
+
+  @media print {
+    @page { size: A4; margin: 15mm 12mm; }
+
+    body { background: white !important; }
+    header { display: none !important; }
+    .container { display: block !important; height: auto !important; }
+    .sidebar { display: none !important; }
+    .main { padding: 0 !important; overflow: visible !important; }
+    .print-btn { display: none !important; }
+
+    .print-header {
+      display: flex !important;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 2px solid #1a56a0;
+      padding-bottom: 10px;
+      margin-bottom: 20px;
+    }
+
+    .print-header-left { display: flex; flex-direction: column; }
+    .print-title { font-size: 18px; font-weight: 700; color: #1a1917; letter-spacing: -.3px; }
+    .print-sub { font-size: 11px; color: #6b6660; margin-top: 2px; }
+    .print-coord { text-align: right; }
+    .print-coord-label { font-size: 9px; text-transform: uppercase; letter-spacing: .5px; color: #9e9890; font-weight: 500; }
+    .print-coord-name { font-size: 13px; font-weight: 600; color: #1a1917; }
+
+    .operator-header { padding-bottom: 10px; margin-bottom: 16px; }
+    .operator-name { font-size: 20px !important; }
+
+    .metrics-grid { grid-template-columns: repeat(4,1fr) !important; gap: 8px !important; margin-bottom: 16px !important; page-break-inside: avoid; }
+    .metric { border: 1px solid #e4e0d8 !important; padding: 10px 12px !important; box-shadow: none !important; }
+    .metric-value { font-size: 20px !important; }
+
+    .charts-grid { grid-template-columns: 1fr 1fr !important; gap: 12px !important; margin-bottom: 12px !important; page-break-inside: avoid; }
+    .card { box-shadow: none !important; border: 1px solid #e4e0d8 !important; padding: 12px !important; page-break-inside: avoid; }
+    .chart-wrap { height: 180px !important; }
+
+    .bar-track { background: #f4f2ee !important; }
+    .hm-table { font-size: 10px !important; }
+    .hm-table td, .hm-table th { padding: 3px 4px !important; }
+  }
+
+  .print-header { display: none; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">
+      <svg viewBox="0 0 24 24"><path d="M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2zm-9 8H4V9h7v6zm9 0h-7V9h7v6z"/></svg>
+    </div>
+    <div>
+      <div class="logo-text">Postazioni Infermieri</div>
+      <div class="logo-sub">Pronto Soccorso — Anno 2025</div>
+    </div>
+    <div class="header-coord">
+      <div class="coord-label">Coordinatori Infermieristici</div>
+      <div class="coord-name">Marta Perini · Massimo Solaro</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <div class="search-wrap">
+      <svg viewBox="0 0 24 24" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input type="text" id="search" placeholder="Cerca operatore…" oninput="filterList()">
+    </div>
+    <div class="badge" id="count-badge">140 operatori</div>
+  </div>
+</header>
+
+<div class="container">
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <span>Operatori</span>
+    </div>
+    <div id="inf-list"></div>
+  </aside>
+
+  <main class="main" id="main-content">
+    <div class="empty-state">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M9 17H7A5 5 0 017 7h2M15 7h2a5 5 0 010 10h-2M8 12h8"/></svg>
+      <span>Seleziona un operatore dalla lista</span>
+    </div>
+  </main>
+</div>
+
+<script>
+const DATA = {"postazioni":["BASSA","FLUSSISTA","I. VERDI","ISOLA 5","ISOLA1","ISOLA2","OBI MON.","OBI N. MON.","ORTO","PERCORSO","S&T","SUPPORTO","T. BAR.","T. PED.","TVR"],"infermieri":["ALESSI ALBERTO","ANDRIANI ASIA","ARRESTA ANTONIO","BALDASSINI RICCARDO","BALLERINI GABRIELE","BALLERINI LORENZO","BALLINI GIULIA","BARDACCI YARI","BELLUCCI GABI","BENEVENTI RAFFAELLA","BIAGI ARIANNA","BIANCHI GRETA","BOGUTA RENATA","BROGI TANIA","BRUNI NIKOLAS","BULTRINI ANTONELLA","BURCHI MASSIMILIANO","CALAMAI ARIANNA","CAPOBIANCO TIZIANA","CAPPELLINI ELENA","CARNEVALI MARCO","CECCANTINI GIULIA","CEROFOLINI IRENE","CIALDELLA MICHELA","CIAMPINELLI GINEVRA","CIAMPOLINI GUENDALINA","CICERO SIMONE","CINELLI ALIZA","CINI SILVIA","CIUFINI FILIPPO","CIULLINI ALESSIO","CORTI DANIELE","COZZA JESSICA","CUNI ELVIRA","D'ALEO GIOVANNA","DE MARCHI VALENTINA","DEL CASTILLO PATRICIA","DERVISHAJ BRAHIM","DI LIBERATORE ANTONELLA","DI ROSA ANDREA","DI VITO JULIA","DINI CHIARA","FABBRI GIANLUCA","FAGORZI ALESSANDRO","FALCO GENNARO","FAROLFI GIACOMO","FERRETTI ASHLEY","FERRI WALTER","FIORAVANTI CHIARA","FIORENTINO ROBERTA","FIORILLI IRENE","FRANCHI SARA","FRANDI SILVIA","GAGGELLI MATTEO","GALEOTTI MONICA","GATTAI ILARIA","GATTI MARTINA","GERXI ROMINA","GHELARDINI ANNA","GIANCOTTI TERESA","GIUSTI FERREIRA NAYARA","GIUSTI FERRERA NAYARA","GOLINI SANDRA","GRAPPOLINI ANDREA","GUALTIERI GIULIA","GUGLIELMI MONICA","LAMPERI BENEDETTA","LASTRUCCI ENRICO","LO GIUDICE GUIDO","LORENZO GIULIA","LUMINI ENRICO","MAGHERINI ANDREA","MAGLIOCCO SIMONA","MAGNI VALENTINA","MALINAO RUTH","MALLARDO SISTO","MANCE ERVIN","MANETTI GIULIA","MANGANELLO GIADA","MANGIONE DEBORA","MARIANI TIZIANO","MARINI FRANCESCA","MARTELLINI MARIA CHIARA","MASTRANGELO PIETRO","MASTROIANNI ANGELIKA","MIGGIANO MARIA ROSARIA","MONFORTE NICOLO'","MONTEFERRANTI LUCIA","MORINI TOMMASO","NAPPINI GUGLIELMO","NAVA NAZARENO","NENCIONI CLARA","NENCIONI FILIPPO","NERINI EDOARDO","NICOLOSI LUCA ANGELO","PAGNI TAMARA","PALMIERI ELEONORA","PANZERA GIULIA","PAOLI ARIANNA","PARADISI MARILENA","PASQUINELLI SARA","PIERRO BIAGIO","POLI REKA","POLLI FRANCESCO","POSTIFERI SABRINA","PRATESI LETIZIA","PROTEI NOEMI","PUCCIO MARCO","PULEO GIUSEPPINA","PULITI SANDRA","QUIRINI NOEMI","RICCIARDI SIMONA","RIDOLFI LORENZO","RIGUCCINI TERESA","RIPI STEFANO","ROBI AGISA","ROMANO ALESSANDRO","ROMANO ASSUNTA","ROSSI BARBARA","SAMA'ALESSIA","SBROCCHI TOMMASO","SEMBOLONI ELENA","SETTESOLDI CAMILLA","SEVERIN RAFFAELLA","SFETEA MIHAELA","SORELLI ANTONELLA","SOZZI FRANCESCA","SPOLVERINI COSTANZA","STELLACCI GIULIA","STOPPIELLO EMILIANO","TAGLIAFERRI SILVIA","TAMBURINI SOFIA","TAPINASSI ANDREA","TOSCANO SERENA","TURRIN GLORIA","VANNUCCI MATTEO","VARGIU MATTEO","VENEROSO STEFANO","VINATTIERI GIULIA","ZAZZARA DEBORAH"],"annual":{"ALESSI ALBERTO":[18,0,6,3,20,3,7,0,73,12,0,1,22,16,1],"ANDRIANI ASIA":[3,0,70,25,0,21,0,0,0,0,0,5,0,0,3],"ARRESTA ANTONIO":[4,0,24,10,90,48,0,0,0,0,0,8,0,0,8],"BALDASSINI RICCARDO":[6,0,11,0,0,0,0,0,155,0,0,0,0,0,0],"BALLERINI GABRIELE":[13,0,7,0,21,5,15,2,76,7,0,2,31,3,0],"BALLERINI LORENZO":[2,36,9,2,26,30,20,12,1,0,0,6,0,0,1],"BALLINI GIULIA":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"BARDACCI YARI":[7,0,59,11,0,90,0,0,0,0,0,6,0,0,5],"BELLUCCI GABI":[4,0,2,1,0,19,70,93,0,0,0,0,0,0,0],"BENEVENTI RAFFAELLA":[7,1,10,0,0,14,12,4,0,15,58,0,24,18,3],"BIAGI ARIANNA":[1,0,16,6,74,14,16,1,0,14,0,1,28,5,4],"BIANCHI GRETA":[3,21,6,1,16,19,15,4,0,12,38,1,20,19,4],"BOGUTA RENATA":[7,52,13,5,1,13,9,3,0,20,0,4,49,21,6],"BROGI TANIA":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"BRUNI NIKOLAS":[1,0,49,3,1,36,43,50,2,0,0,4,3,0,4],"BULTRINI ANTONELLA":[16,0,0,0,0,47,81,61,0,0,0,0,0,0,1],"BURCHI MASSIMILIANO":[7,0,4,1,18,22,6,9,80,10,0,1,24,20,2],"CALAMAI ARIANNA":[3,73,16,4,41,10,1,1,0,30,0,0,36,19,6],"CAPOBIANCO TIZIANA":[25,0,43,9,0,2,0,0,0,4,0,0,0,57,36],"CAPPELLINI ELENA":[0,0,12,0,30,8,39,13,0,15,0,0,28,10,5],"CARNEVALI MARCO":[13,1,25,11,0,22,0,2,0,32,59,0,42,16,9],"CECCANTINI GIULIA":[0,0,70,25,0,37,13,25,0,0,0,3,0,0,2],"CEROFOLINI IRENE":[3,29,6,1,44,15,7,0,0,14,23,0,18,9,2],"CIALDELLA MICHELA":[1,56,3,3,23,10,5,7,0,16,0,3,40,16,4],"CIAMPINELLI GINEVRA":[48,0,7,2,0,77,4,2,0,0,0,0,0,0,54],"CIAMPOLINI GUENDALINA":[10,0,4,0,0,1,0,0,39,0,0,0,0,0,3],"CICERO SIMONE":[0,0,6,4,0,3,9,16,0,0,0,0,0,0,0],"CINELLI ALIZA":[18,37,28,6,0,0,0,2,2,21,80,0,23,19,12],"CINI SILVIA":[9,1,9,0,27,22,1,3,0,10,0,0,14,7,12],"CIUFINI FILIPPO":[3,0,64,24,0,38,43,40,0,0,0,8,0,0,5],"CIULLINI ALESSIO":[0,3,5,0,0,3,79,42,0,7,0,1,35,11,0],"CORTI DANIELE":[0,0,0,0,0,3,119,43,0,0,0,0,11,11,0],"COZZA JESSICA":[4,41,9,2,56,22,22,28,0,0,0,2,0,0,5],"CUNI ELVIRA":[2,0,65,15,0,31,41,53,0,0,0,2,0,0,0],"D'ALEO GIOVANNA":[15,0,9,2,0,15,1,0,96,10,0,1,25,17,2],"DE MARCHI VALENTINA":[0,0,16,7,33,15,18,8,1,12,0,2,15,30,5],"DEL CASTILLO PATRICIA":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"DERVISHAJ BRAHIM":[2,0,53,12,0,31,20,31,1,0,0,13,7,0,17],"DI LIBERATORE ANTONELLA":[2,0,86,39,0,56,0,0,0,0,0,8,0,0,2],"DI ROSA ANDREA":[16,0,2,2,6,29,19,0,49,6,32,2,6,11,2],"DI VITO JULIA":[2,0,4,2,30,20,0,0,0,16,35,5,35,21,1],"DINI CHIARA":[0,0,28,11,0,17,4,15,0,17,0,5,35,4,2],"FABBRI GIANLUCA":[3,0,7,0,0,5,0,0,145,0,0,0,0,0,0],"FAGORZI ALESSANDRO":[14,0,9,9,0,19,7,11,70,17,0,4,36,3,2],"FALCO GENNARO":[0,0,8,1,26,23,1,0,0,14,0,2,22,29,1],"FAROLFI GIACOMO":[0,0,17,2,36,19,14,7,0,15,0,1,47,0,8],"FERRETTI ASHLEY":[1,0,14,8,78,34,8,11,0,0,0,3,8,0,8],"FERRI WALTER":[6,0,0,0,0,11,0,0,203,0,0,0,0,0,0],"FIORAVANTI CHIARA":[3,0,58,25,0,31,40,28,0,0,0,4,0,0,8],"FIORENTINO ROBERTA":[0,0,1,0,0,0,106,78,0,0,0,0,0,0,0],"FIORILLI IRENE":[4,0,21,8,111,45,0,0,0,0,0,9,0,0,10],"FRANCHI SARA":[8,0,68,19,0,41,21,31,0,0,0,2,0,0,3],"FRANDI SILVIA":[1,0,37,21,77,37,17,1,0,0,0,3,0,0,4],"GAGGELLI MATTEO":[3,0,0,0,28,14,7,0,87,4,0,1,16,11,1],"GALEOTTI MONICA":[2,43,11,3,2,11,0,4,1,19,0,2,59,25,4],"GATTAI ILARIA":[4,0,18,6,0,16,9,15,0,24,0,2,60,33,5],"GATTI MARTINA":[3,0,49,21,0,15,24,40,0,1,0,4,0,0,0],"GERXI ROMINA":[7,0,30,12,67,50,7,14,0,0,0,0,0,1,13],"GHELARDINI ANNA":[4,0,64,13,0,37,33,33,0,0,0,3,0,0,5],"GIANCOTTI TERESA":[2,34,9,2,26,22,12,14,0,11,0,7,28,7,3],"GIUSTI FERREIRA NAYARA":[6,0,5,0,0,21,0,1,0,0,0,0,0,2,8],"GIUSTI FERRERA NAYARA":[0,0,5,0,0,2,1,2,0,0,0,0,0,0,0],"GOLINI SANDRA":[1,0,18,5,0,9,5,6,0,8,0,0,6,2,2],"GRAPPOLINI ANDREA":[2,0,25,12,81,31,11,8,3,0,0,0,0,0,8],"GUALTIERI GIULIA":[3,0,81,30,0,45,0,0,0,0,0,6,0,0,4],"GUGLIELMI MONICA":[1,0,98,44,0,49,0,0,0,0,0,9,0,0,1],"LAMPERI BENEDETTA":[1,0,70,38,0,35,12,37,0,0,0,1,0,0,0],"LASTRUCCI ENRICO":[4,0,37,1,0,15,0,1,112,0,0,0,0,0,4],"LO GIUDICE GUIDO":[13,23,10,0,35,13,16,24,53,0,0,0,0,0,0],"LORENZO GIULIA":[4,0,28,15,0,26,0,1,0,11,0,2,19,0,5],"LUMINI ENRICO":[8,0,16,3,26,24,9,3,0,10,37,0,46,16,1],"MAGHERINI ANDREA":[7,0,3,1,1,7,0,0,140,0,40,0,0,0,0],"MAGLIOCCO SIMONA":[2,0,54,29,0,48,25,20,0,0,0,4,8,0,5],"MAGNI VALENTINA":[12,2,20,6,0,6,9,9,0,22,75,0,49,20,5],"MALINAO RUTH":[1,0,29,6,89,35,0,12,0,0,0,4,0,0,2],"MALLARDO SISTO":[12,0,4,1,30,8,0,0,74,6,0,1,12,10,1],"MANCE ERVIN":[5,0,13,1,49,13,22,0,0,23,0,2,31,6,5],"MANETTI GIULIA":[4,0,112,21,0,61,0,0,0,0,0,7,0,0,2],"MANGANELLO GIADA":[4,0,26,4,76,38,3,31,0,0,0,4,0,0,2],"MANGIONE DEBORA":[5,2,9,2,0,13,33,31,0,27,0,1,29,10,11],"MARIANI TIZIANO":[7,0,90,34,0,45,18,4,0,0,0,4,0,0,1],"MARINI FRANCESCA":[0,0,1,0,7,7,0,1,0,1,0,0,4,0,0],"MARTELLINI MARIA CHIARA":[10,0,21,4,6,28,1,5,0,0,0,6,0,0,23],"MASTRANGELO PIETRO":[3,1,5,1,42,14,5,4,0,12,31,1,37,21,2],"MASTROIANNI ANGELIKA":[15,0,3,0,0,1,0,2,77,6,40,1,14,6,0],"MIGGIANO MARIA ROSARIA":[0,0,0,0,0,0,123,53,0,0,0,1,0,0,0],"MONFORTE NICOLO'":[1,0,7,1,8,12,3,17,0,0,0,0,0,0,1],"MONTEFERRANTI LUCIA":[8,0,7,1,0,1,0,0,155,0,0,0,0,0,0],"MORINI TOMMASO":[2,0,11,2,39,19,25,2,0,15,0,1,33,10,2],"NAPPINI GUGLIELMO":[6,0,4,1,34,15,15,1,37,5,0,1,15,16,5],"NAVA NAZARENO":[1,0,19,19,59,36,22,24,0,0,0,2,0,0,9],"NENCIONI CLARA":[3,0,43,8,0,48,0,0,0,17,0,6,52,4,15],"NENCIONI FILIPPO":[2,0,36,8,0,59,0,1,0,31,0,4,47,0,15],"NERINI EDOARDO":[1,0,34,8,0,28,27,21,0,17,0,4,48,1,6],"NICOLOSI LUCA ANGELO":[6,0,82,32,0,51,0,1,0,0,0,5,0,0,1],"PAGNI TAMARA":[1,0,15,8,33,24,0,13,0,18,0,1,43,19,1],"PALMIERI ELEONORA":[2,0,63,14,0,41,30,30,0,0,0,9,5,1,9],"PANZERA GIULIA":[0,0,16,7,62,38,25,29,0,0,0,2,0,0,1],"PAOLI ARIANNA":[0,0,3,0,5,8,109,92,1,0,0,0,4,1,0],"PARADISI MARILENA":[2,1,31,5,0,37,6,13,0,31,0,2,59,11,2],"PASQUINELLI SARA":[1,0,84,32,1,42,0,0,0,0,0,2,1,0,2],"PIERRO BIAGIO":[0,0,43,2,0,16,33,39,0,0,0,4,0,0,2],"POLI REKA":[17,0,86,16,0,35,0,70,0,0,0,0,0,0,4],"POLLI FRANCESCO":[0,0,10,9,68,20,16,13,0,14,0,2,34,3,3],"POSTIFERI SABRINA":[1,0,2,1,0,6,0,10,9,2,0,0,82,13,5],"PRATESI LETIZIA":[7,0,85,40,1,44,0,0,0,0,0,7,0,0,0],"PROTEI NOEMI":[15,0,11,2,0,20,5,6,66,32,0,7,38,1,7],"PUCCIO MARCO":[3,0,12,0,31,27,8,8,0,14,58,3,24,26,1],"PULEO GIUSEPPINA":[12,0,9,3,0,0,0,1,90,19,0,0,35,17,11],"PULITI SANDRA":[2,46,18,8,1,23,1,10,0,16,0,4,37,15,3],"QUIRINI NOEMI":[2,0,24,2,0,33,9,0,0,21,0,5,58,11,2],"RICCIARDI SIMONA":[0,0,1,3,0,2,29,9,0,0,0,0,0,0,0],"RIDOLFI LORENZO":[1,0,28,11,65,40,15,27,0,0,0,4,0,0,5],"RIGUCCINI TERESA":[3,0,14,13,82,35,15,15,0,0,0,4,0,0,5],"RIPI STEFANO":[0,0,1,2,0,14,98,63,0,0,0,2,0,0,0],"ROBI AGISA":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"ROMANO ALESSANDRO":[3,0,7,2,31,15,2,9,0,27,0,0,47,30,4],"ROMANO ASSUNTA":[7,36,13,2,0,10,4,9,0,23,0,0,17,10,5],"ROSSI BARBARA":[6,0,67,16,0,22,38,31,0,1,0,2,1,0,1],"SAMA'ALESSIA":[5,0,98,45,0,34,0,0,0,1,0,13,0,0,4],"SBROCCHI TOMMASO":[0,0,19,2,35,16,13,0,1,16,0,3,47,15,1],"SEMBOLONI ELENA":[7,0,23,5,42,35,22,22,0,0,0,1,0,0,5],"SETTESOLDI CAMILLA":[0,22,17,2,0,11,0,2,0,39,0,3,24,14,5],"SEVERIN RAFFAELLA":[5,2,20,6,0,23,12,2,0,27,0,3,41,31,17],"SFETEA MIHAELA":[37,0,0,0,0,0,0,0,0,2,0,0,0,127,59],"SORELLI ANTONELLA":[5,50,19,6,0,17,16,8,0,13,33,0,19,11,5],"SOZZI FRANCESCA":[12,2,21,1,0,11,0,0,0,20,0,0,47,32,10],"SPOLVERINI COSTANZA":[6,0,94,28,1,41,0,0,0,0,0,9,0,0,1],"STELLACCI GIULIA":[2,0,38,12,0,25,57,59,0,0,0,2,0,0,2],"STOPPIELLO EMILIANO":[10,0,2,1,17,15,8,0,74,7,0,1,23,4,0],"TAGLIAFERRI SILVIA":[4,12,9,0,22,5,1,0,1,18,31,1,66,15,1],"TAMBURINI SOFIA":[12,0,16,1,0,43,2,8,0,0,0,0,0,0,26],"TAPINASSI ANDREA":[14,0,4,0,39,19,0,1,138,0,0,1,0,0,1],"TOSCANO SERENA":[3,0,67,15,0,42,0,0,0,0,0,3,0,0,2],"TURRIN GLORIA":[3,0,19,18,0,31,23,13,0,24,0,5,38,22,5],"VANNUCCI MATTEO":[0,51,6,0,36,16,8,8,0,17,0,3,24,14,0],"VARGIU MATTEO":[3,0,70,28,0,28,23,32,0,0,0,4,0,0,2],"VENEROSO STEFANO":[5,1,24,7,0,26,7,13,0,27,0,5,49,29,4],"VINATTIERI GIULIA":[1,0,7,2,0,9,90,99,0,0,0,0,0,0,1],"ZAZZARA DEBORAH":[26,0,22,2,0,32,7,10,0,18,0,0,24,5,37]},"monthly":{"ALESSI ALBERTO":{"Gen":[0,0,0,0,1,1,0,0,2,1,0,0,3,5,0],"Feb":[3,0,0,0,3,0,0,0,2,2,0,1,2,1,0],"Mar":[0,0,1,0,3,0,0,0,5,1,0,0,4,1,0],"Apr":[0,0,1,0,0,0,0,0,8,3,0,0,3,1,0],"Mag":[0,0,0,0,1,0,0,0,10,2,0,0,1,2,1],"Giu":[0,0,0,0,1,0,0,0,6,1,0,0,0,0,0],"Lug":[2,0,0,0,5,0,0,0,10,0,0,0,0,0,0],"Ago":[5,0,3,1,1,0,2,0,6,0,0,0,1,1,0],"Set":[5,0,0,0,0,0,5,0,5,0,0,0,1,0,0],"Ott":[3,0,0,0,0,0,0,0,3,0,0,0,2,0,0],"Nov":[0,0,1,2,2,1,0,0,6,1,0,0,2,2,0],"Dic":[0,0,0,0,3,1,0,0,10,1,0,0,3,3,0]},"ANDRIANI ASIA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[1,0,10,0,0,1,0,0,0,0,0,0,0,0,1],"Giu":[0,0,6,2,0,6,0,0,0,0,0,1,0,0,0],"Lug":[0,0,7,2,0,3,0,0,0,0,0,1,0,0,0],"Ago":[0,0,14,4,0,2,0,0,0,0,0,0,0,0,1],"Set":[1,0,8,4,0,1,0,0,0,0,0,0,0,0,1],"Ott":[1,0,10,6,0,1,0,0,0,0,0,1,0,0,0],"Nov":[0,0,7,4,0,3,0,0,0,0,0,1,0,0,0],"Dic":[0,0,8,3,0,4,0,0,0,0,0,1,0,0,0]},"ARRESTA ANTONIO":{"Gen":[0,0,3,0,6,7,0,0,0,0,0,1,0,0,0],"Feb":[0,0,0,0,5,7,0,0,0,0,0,2,0,0,0],"Mar":[0,0,4,0,8,4,0,0,0,0,0,0,0,0,0],"Apr":[0,0,5,1,9,2,0,0,0,0,0,2,0,0,0],"Mag":[0,0,3,3,8,1,0,0,0,0,0,0,0,0,1],"Giu":[0,0,1,1,7,5,0,0,0,0,0,0,0,0,1],"Lug":[2,0,1,2,9,3,0,0,0,0,0,0,0,0,3],"Ago":[0,0,1,0,7,3,0,0,0,0,0,0,0,0,0],"Set":[1,0,2,1,7,4,0,0,0,0,0,1,0,0,1],"Ott":[0,0,0,1,11,4,0,0,0,0,0,0,0,0,2],"Nov":[1,0,1,1,6,3,0,0,0,0,0,1,0,0,0],"Dic":[0,0,3,0,7,5,0,0,0,0,0,1,0,0,0]},"BALDASSINI RICCARDO":{"Gen":[2,0,1,0,0,0,0,0,10,0,0,0,0,0,0],"Feb":[0,0,1,0,0,0,0,0,14,0,0,0,0,0,0],"Mar":[0,0,2,0,0,0,0,0,8,0,0,0,0,0,0],"Apr":[0,0,1,0,0,0,0,0,16,0,0,0,0,0,0],"Mag":[0,0,1,0,0,0,0,0,13,0,0,0,0,0,0],"Giu":[0,0,1,0,0,0,0,0,11,0,0,0,0,0,0],"Lug":[1,0,0,0,0,0,0,0,11,0,0,0,0,0,0],"Ago":[2,0,0,0,0,0,0,0,21,0,0,0,0,0,0],"Set":[1,0,0,0,0,0,0,0,16,0,0,0,0,0,0],"Ott":[0,0,1,0,0,0,0,0,12,0,0,0,0,0,0],"Nov":[0,0,1,0,0,0,0,0,11,0,0,0,0,0,0],"Dic":[0,0,2,0,0,0,0,0,12,0,0,0,0,0,0]},"BALLERINI GABRIELE":{"Gen":[2,0,1,0,3,0,0,0,5,1,0,0,7,0,0],"Feb":[0,0,2,0,4,0,0,0,5,1,0,0,4,0,0],"Mar":[0,0,1,0,2,2,1,0,5,1,0,0,0,0,0],"Apr":[0,0,0,0,2,1,0,0,6,0,0,0,3,2,0],"Mag":[0,0,1,0,0,0,0,0,7,0,0,0,3,0,0],"Giu":[0,0,0,0,1,0,7,0,9,1,0,0,0,0,0],"Lug":[0,0,0,0,0,0,4,1,1,0,0,0,0,0,0],"Ago":[3,0,1,0,2,1,1,0,8,0,0,0,6,0,0],"Set":[5,0,0,0,0,0,0,0,7,1,0,0,3,0,0],"Ott":[3,0,1,0,2,1,0,0,9,0,0,0,2,0,0],"Nov":[0,0,0,0,3,0,0,0,3,1,0,2,1,0,0],"Dic":[0,0,0,0,2,0,2,1,11,1,0,0,2,1,0]},"BALLERINI LORENZO":{"Gen":[0,4,3,2,0,9,0,0,0,0,0,1,0,0,0],"Feb":[0,3,0,0,2,1,1,1,0,0,0,0,0,0,0],"Mar":[0,6,0,0,2,3,3,0,0,0,0,1,0,0,0],"Apr":[0,3,2,0,5,0,3,0,0,0,0,0,0,0,0],"Mag":[0,2,1,0,2,6,1,0,0,0,0,1,0,0,1],"Giu":[0,6,1,0,3,5,0,1,0,0,0,0,0,0,0],"Lug":[0,1,0,0,3,2,0,0,0,0,0,0,0,0,0],"Ago":[0,4,2,0,7,2,0,0,0,0,0,0,0,0,0],"Set":[1,7,0,0,1,1,0,7,0,0,0,1,0,0,0],"Ott":[1,0,0,0,0,1,11,3,1,0,0,2,0,0,0],"Nov":[0,0,0,0,0,0,1,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,1,0,0,0,0,0,0,0,0,0,0]},"BALLINI GIULIA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"BARDACCI YARI":{"Gen":[0,0,5,1,0,8,0,0,0,0,0,0,0,0,0],"Feb":[0,0,7,1,0,7,0,0,0,0,0,0,0,0,1],"Mar":[0,0,6,0,0,4,0,0,0,0,0,0,0,0,0],"Apr":[0,0,6,3,0,11,0,0,0,0,0,0,0,0,1],"Mag":[0,0,4,4,0,4,0,0,0,0,0,2,0,0,0],"Giu":[1,0,3,0,0,8,0,0,0,0,0,0,0,0,0],"Lug":[0,0,4,0,0,6,0,0,0,0,0,1,0,0,0],"Ago":[4,0,2,0,0,10,0,0,0,0,0,0,0,0,1],"Set":[0,0,7,2,0,10,0,0,0,0,0,0,0,0,1],"Ott":[1,0,5,0,0,6,0,0,0,0,0,1,0,0,0],"Nov":[1,0,3,0,0,8,0,0,0,0,0,1,0,0,1],"Dic":[0,0,7,0,0,8,0,0,0,0,0,1,0,0,0]},"BELLUCCI GABI":{"Gen":[2,0,0,0,0,1,4,6,0,0,0,0,0,0,0],"Feb":[1,0,0,0,0,0,2,13,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,8,7,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,1,5,12,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,9,9,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,4,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,3,9,6,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,3,11,9,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,2,2,9,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,3,7,3,0,0,0,0,0,0,0],"Nov":[0,0,1,1,0,3,5,6,0,0,0,0,0,0,0],"Dic":[1,0,1,0,0,3,8,9,0,0,0,0,0,0,0]},"BENEVENTI RAFFAELLA":{"Gen":[0,0,1,0,0,0,0,0,0,2,2,0,0,1,0],"Feb":[0,0,0,0,0,0,0,0,0,0,4,0,0,2,0],"Mar":[0,0,0,0,0,0,0,0,0,0,7,0,0,5,0],"Apr":[1,0,0,0,0,0,0,1,0,1,11,0,3,0,0],"Mag":[2,0,1,0,0,1,10,0,0,1,1,0,1,0,0],"Giu":[2,1,3,0,0,3,0,0,0,1,3,0,2,3,0],"Lug":[1,0,0,0,0,2,0,0,0,0,3,0,1,0,0],"Ago":[0,0,2,0,0,1,0,0,0,3,8,0,2,3,1],"Set":[1,0,0,0,0,2,0,0,0,2,2,0,3,1,1],"Ott":[0,0,3,0,0,3,0,0,0,1,6,0,5,0,1],"Nov":[0,0,0,0,0,2,1,0,0,1,5,0,2,3,0],"Dic":[0,0,0,0,0,0,1,3,0,3,6,0,5,0,0]},"BIAGI ARIANNA":{"Gen":[0,0,2,3,8,3,0,0,0,0,0,1,1,0,0],"Feb":[0,0,2,0,9,3,1,0,0,0,0,0,0,0,1],"Mar":[0,0,2,0,9,2,1,0,0,0,0,0,0,0,0],"Apr":[0,0,3,1,10,1,0,1,0,0,0,0,1,0,0],"Mag":[0,0,3,1,5,0,0,0,0,0,0,0,0,0,1],"Giu":[0,0,1,0,7,0,2,0,0,0,0,0,7,0,1],"Lug":[0,0,0,0,1,3,1,0,0,4,0,0,4,1,1],"Ago":[0,0,0,1,6,1,0,0,0,1,0,0,1,0,0],"Set":[1,0,2,0,4,0,1,0,0,2,0,0,4,0,0],"Ott":[0,0,1,0,4,0,9,0,0,1,0,0,2,0,0],"Nov":[0,0,0,0,5,1,0,0,0,3,0,0,5,1,0],"Dic":[0,0,0,0,6,0,1,0,0,3,0,0,3,3,0]},"BIANCHI GRETA":{"Gen":[0,2,0,1,0,0,1,0,0,0,8,0,0,0,1],"Feb":[0,2,0,0,0,1,0,0,0,2,3,0,2,1,1],"Mar":[0,2,0,0,2,0,0,0,0,2,5,1,4,0,0],"Apr":[1,1,1,0,0,2,9,1,0,0,0,0,1,1,0],"Mag":[2,2,0,0,3,1,0,0,0,1,2,0,3,3,0],"Giu":[0,1,1,0,0,2,1,0,0,1,2,0,0,1,0],"Lug":[0,2,1,0,2,3,3,0,0,3,0,0,1,3,0],"Ago":[0,0,0,0,1,1,0,0,0,0,6,0,2,5,2],"Set":[0,3,1,0,2,7,0,2,0,0,2,0,0,2,0],"Ott":[0,2,2,0,1,1,0,1,0,0,1,0,1,0,0],"Nov":[0,2,0,0,3,0,1,0,0,2,3,0,2,1,0],"Dic":[0,2,0,0,2,1,0,0,0,1,6,0,4,2,0]},"BOGUTA RENATA":{"Gen":[0,7,1,0,0,0,0,1,0,1,0,0,5,1,0],"Feb":[2,4,2,2,0,1,0,0,0,2,0,2,3,1,0],"Mar":[1,3,1,0,1,0,0,0,0,2,0,0,2,2,0],"Apr":[0,1,1,1,0,1,0,1,0,1,0,0,5,1,0],"Mag":[0,6,0,0,0,0,0,0,0,1,0,0,3,4,2],"Giu":[0,1,1,0,0,1,0,0,0,2,0,0,2,1,0],"Lug":[2,6,2,0,0,3,0,0,0,2,0,0,5,1,0],"Ago":[0,6,1,0,0,3,2,1,0,4,0,1,3,1,1],"Set":[1,3,2,1,0,1,5,0,0,1,0,0,5,4,1],"Ott":[0,7,2,0,0,2,1,0,0,1,0,0,4,1,1],"Nov":[0,8,0,1,0,1,1,0,0,2,0,1,6,2,1],"Dic":[1,0,0,0,0,0,0,0,0,1,0,0,6,2,0]},"BROGI TANIA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"BRUNI NIKOLAS":{"Gen":[1,0,8,1,0,2,1,3,0,0,0,1,0,0,0],"Feb":[0,0,3,0,0,5,1,2,0,0,0,1,0,0,0],"Mar":[0,0,1,0,0,1,2,6,0,0,0,1,0,0,0],"Apr":[0,0,0,0,0,1,6,10,0,0,0,0,0,0,0],"Mag":[0,0,1,0,0,1,3,13,0,0,0,0,0,0,0],"Giu":[0,0,1,0,0,0,8,3,0,0,0,0,0,0,0],"Lug":[0,0,2,0,0,1,6,3,0,0,0,0,0,0,0],"Ago":[0,0,3,1,0,4,8,4,0,0,0,0,0,0,0],"Set":[0,0,7,1,0,5,2,1,0,0,0,1,0,0,2],"Ott":[0,0,8,0,0,6,2,0,0,0,0,0,0,0,1],"Nov":[0,0,6,0,0,3,2,1,1,0,0,0,1,0,0],"Dic":[0,0,9,0,1,7,2,4,1,0,0,0,2,0,1]},"BULTRINI ANTONELLA":{"Gen":[1,0,0,0,0,7,5,1,0,0,0,0,0,0,0],"Feb":[1,0,0,0,0,5,6,6,0,0,0,0,0,0,1],"Mar":[0,0,0,0,0,1,15,4,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,3,8,2,0,0,0,0,0,0,0],"Mag":[2,0,0,0,0,3,4,5,0,0,0,0,0,0,0],"Giu":[2,0,0,0,0,2,5,9,0,0,0,0,0,0,0],"Lug":[1,0,0,0,0,5,12,4,0,0,0,0,0,0,0],"Ago":[6,0,0,0,0,6,3,7,0,0,0,0,0,0,0],"Set":[2,0,0,0,0,2,3,1,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,5,8,7,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,3,6,7,0,0,0,0,0,0,0],"Dic":[1,0,0,0,0,5,6,8,0,0,0,0,0,0,0]},"BURCHI MASSIMILIANO":{"Gen":[1,0,0,0,0,3,0,1,11,0,0,0,1,2,0],"Feb":[1,0,0,0,0,2,1,0,7,2,0,0,2,3,0],"Mar":[0,0,0,0,2,2,1,1,4,3,0,0,5,0,1],"Apr":[0,0,3,0,1,1,0,0,6,1,0,0,1,2,0],"Mag":[0,0,0,1,1,1,3,0,6,1,0,0,5,2,0],"Giu":[1,0,0,0,1,0,0,0,16,1,0,0,2,0,0],"Lug":[1,0,0,0,0,0,0,1,7,0,0,0,3,5,0],"Ago":[2,0,0,0,0,2,0,0,2,0,0,0,2,1,0],"Set":[1,0,0,0,2,6,0,3,5,1,0,0,0,1,1],"Ott":[0,0,0,0,1,3,0,2,8,0,0,0,1,1,0],"Nov":[0,0,1,0,4,1,0,0,3,1,0,0,2,3,0],"Dic":[0,0,0,0,6,1,1,1,5,0,0,1,0,0,0]},"CALAMAI ARIANNA":{"Gen":[0,6,1,0,4,1,1,0,0,4,0,0,4,0,1],"Feb":[0,5,1,0,5,2,0,0,0,3,0,0,1,2,0],"Mar":[0,4,3,0,3,1,0,0,0,4,0,0,5,1,0],"Apr":[0,7,3,0,2,0,0,1,0,3,0,0,4,2,0],"Mag":[0,5,0,0,5,1,0,0,0,1,0,0,3,2,3],"Giu":[1,7,1,1,3,0,0,0,0,3,0,0,2,2,1],"Lug":[2,6,2,0,5,0,0,0,0,3,0,0,5,0,0],"Ago":[0,2,0,1,2,2,0,0,0,2,0,0,3,1,0],"Set":[0,7,1,1,6,1,0,0,0,1,0,0,5,2,0],"Ott":[0,5,1,0,1,1,0,0,0,1,0,0,1,2,0],"Nov":[0,8,2,1,4,1,0,0,0,2,0,0,1,4,1],"Dic":[0,11,1,0,1,0,0,0,0,3,0,0,2,1,0]},"CAPOBIANCO TIZIANA":{"Gen":[2,0,6,2,0,0,0,0,0,1,0,0,0,8,5],"Feb":[2,0,2,2,0,0,0,0,0,0,0,0,0,4,1],"Mar":[2,0,0,0,0,0,0,0,0,0,0,0,0,1,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[4,0,0,0,0,0,0,0,0,0,0,0,0,4,3],"Giu":[0,0,6,0,0,0,0,0,0,0,0,0,0,7,6],"Lug":[1,0,2,0,0,0,0,0,0,0,0,0,0,4,2],"Ago":[4,0,6,1,0,0,0,0,0,0,0,0,0,8,6],"Set":[2,0,7,0,0,0,0,0,0,0,0,0,0,9,4],"Ott":[2,0,6,3,0,0,0,0,0,2,0,0,0,3,6],"Nov":[1,0,3,0,0,2,0,0,0,1,0,0,0,3,1],"Dic":[5,0,5,1,0,0,0,0,0,0,0,0,0,6,2]},"CAPPELLINI ELENA":{"Gen":[0,0,2,0,2,0,6,3,0,1,0,0,0,0,2],"Feb":[0,0,1,0,5,0,2,0,0,2,0,0,2,1,0],"Mar":[0,0,0,0,2,0,2,1,0,2,0,0,4,1,0],"Apr":[0,0,1,0,1,0,6,2,0,2,0,0,4,1,0],"Mag":[0,0,3,0,3,0,2,3,0,2,0,0,6,0,0],"Giu":[0,0,1,0,3,2,3,1,0,1,0,0,4,1,0],"Lug":[0,0,4,0,3,3,0,2,0,1,0,0,3,4,1],"Ago":[0,0,0,0,2,0,1,1,0,1,0,0,4,1,1],"Set":[0,0,0,0,4,1,0,0,0,2,0,0,1,1,1],"Ott":[0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"Nov":[0,0,0,0,3,2,8,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,2,0,9,0,0,0,0,0,0,0,0]},"CARNEVALI MARCO":{"Gen":[1,0,1,5,0,3,0,0,0,3,1,0,4,1,0],"Feb":[2,0,3,2,0,6,0,0,0,2,0,0,3,0,2],"Mar":[0,0,3,1,0,0,0,0,0,3,0,0,6,3,0],"Apr":[2,0,2,1,0,3,0,0,0,3,2,0,4,3,2],"Mag":[3,0,1,0,0,1,0,0,0,3,11,0,0,2,2],"Giu":[0,0,2,0,0,2,0,0,0,4,5,0,5,1,0],"Lug":[0,0,2,0,0,1,0,0,0,3,11,0,4,0,0],"Ago":[0,0,0,0,0,0,0,0,0,2,6,0,3,2,0],"Set":[2,0,1,0,0,2,0,0,0,3,7,0,4,2,2],"Ott":[0,0,1,0,0,2,0,1,0,3,4,0,5,1,0],"Nov":[0,0,4,0,0,1,0,0,0,1,9,0,3,1,0],"Dic":[3,1,5,2,0,1,0,1,0,2,3,0,1,0,1]},"CECCANTINI GIULIA":{"Gen":[0,0,10,4,0,4,0,2,0,0,0,0,0,0,0],"Feb":[0,0,4,3,0,1,1,5,0,0,0,0,0,0,0],"Mar":[0,0,6,4,0,0,2,0,0,0,0,0,0,0,0],"Apr":[0,0,6,1,0,6,1,0,0,0,0,1,0,0,0],"Mag":[0,0,8,3,0,3,2,2,0,0,0,0,0,0,1],"Giu":[0,0,10,3,0,3,2,0,0,0,0,0,0,0,0],"Lug":[0,0,2,2,0,1,1,0,0,0,0,1,0,0,0],"Ago":[0,0,8,2,0,2,2,5,0,0,0,0,0,0,0],"Set":[0,0,4,0,0,5,0,7,0,0,0,1,0,0,1],"Ott":[0,0,7,2,0,6,1,4,0,0,0,0,0,0,0],"Nov":[0,0,4,1,0,6,1,0,0,0,0,0,0,0,0],"Dic":[0,0,1,0,0,0,0,0,0,0,0,0,0,0,0]},"CEROFOLINI IRENE":{"Gen":[0,0,0,0,5,1,0,0,0,1,3,0,3,1,1],"Feb":[0,2,0,0,6,0,0,0,0,2,4,0,1,0,0],"Mar":[0,5,1,0,2,1,0,0,0,3,1,0,1,0,0],"Apr":[2,2,0,1,3,0,0,0,0,0,2,0,2,2,0],"Mag":[1,2,1,0,2,0,0,0,0,1,1,0,3,2,0],"Giu":[0,2,0,0,0,1,0,0,0,0,0,0,1,1,0],"Lug":[0,3,0,0,4,3,0,0,0,1,2,0,1,0,0],"Ago":[0,1,0,0,5,0,5,0,0,3,2,0,1,2,0],"Set":[0,4,0,0,3,0,2,0,0,1,1,0,1,1,0],"Ott":[0,6,1,0,7,1,0,0,0,0,2,0,2,0,0],"Nov":[0,0,3,0,2,6,0,0,0,1,3,0,0,0,1],"Dic":[0,2,0,0,5,2,0,0,0,1,2,0,2,0,0]},"CIALDELLA MICHELA":{"Gen":[0,2,2,0,4,3,0,0,0,3,0,0,4,1,0],"Feb":[0,2,0,1,2,1,0,0,0,3,0,1,2,2,1],"Mar":[0,2,0,1,3,1,1,2,0,1,0,1,5,0,0],"Apr":[0,2,1,0,3,1,0,0,0,1,0,0,3,1,0],"Mag":[1,9,0,0,0,0,1,2,0,3,0,0,2,2,0],"Giu":[0,9,0,0,1,0,1,1,0,1,0,0,4,1,0],"Lug":[0,6,0,0,1,0,0,0,0,1,0,0,5,6,1],"Ago":[0,7,0,0,1,0,0,0,0,1,0,0,3,0,0],"Set":[0,4,0,0,4,0,1,1,0,1,0,1,3,1,1],"Ott":[0,2,0,0,3,2,1,0,0,1,0,0,2,1,0],"Nov":[0,3,0,0,1,2,0,0,0,0,0,0,3,1,1],"Dic":[0,8,0,1,0,0,0,1,0,0,0,0,4,0,0]},"CIAMPINELLI GINEVRA":{"Gen":[8,0,0,0,0,6,1,0,0,0,0,0,0,0,5],"Feb":[4,0,0,0,0,5,0,0,0,0,0,0,0,0,3],"Mar":[4,0,0,1,0,9,0,0,0,0,0,0,0,0,4],"Apr":[5,0,2,0,0,5,0,0,0,0,0,0,0,0,5],"Mag":[3,0,1,0,0,6,1,0,0,0,0,0,0,0,4],"Giu":[6,0,1,0,0,5,0,1,0,0,0,0,0,0,3],"Lug":[5,0,1,0,0,7,0,0,0,0,0,0,0,0,7],"Ago":[4,0,0,0,0,9,0,1,0,0,0,0,0,0,5],"Set":[4,0,1,0,0,1,0,0,0,0,0,0,0,0,2],"Ott":[1,0,1,0,0,12,0,0,0,0,0,0,0,0,6],"Nov":[0,0,0,0,0,7,2,0,0,0,0,0,0,0,6],"Dic":[4,0,0,1,0,5,0,0,0,0,0,0,0,0,4]},"CIAMPOLINI GUENDALINA":{"Gen":[1,0,3,0,0,0,0,0,8,0,0,0,0,0,0],"Feb":[1,0,1,0,0,1,0,0,12,0,0,0,0,0,3],"Mar":[5,0,0,0,0,0,0,0,10,0,0,0,0,0,0],"Apr":[3,0,0,0,0,0,0,0,9,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"CICERO SIMONE":{"Gen":[0,0,3,1,0,2,9,2,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,1,2,0,1,0,0,0,0,0,0,0,0,0],"Dic":[0,0,2,1,0,0,0,14,0,0,0,0,0,0,0]},"CINELLI ALIZA":{"Gen":[1,4,0,0,0,0,0,0,0,1,10,0,1,0,2],"Feb":[0,0,1,2,0,0,0,0,0,3,11,0,0,1,0],"Mar":[0,2,0,0,0,0,0,0,0,3,9,0,4,2,1],"Apr":[4,1,0,0,0,0,0,0,0,2,12,0,2,2,0],"Mag":[3,4,8,2,0,0,0,0,0,0,2,0,0,0,2],"Giu":[2,4,1,0,0,0,0,0,0,1,7,0,3,1,0],"Lug":[3,6,2,1,0,0,0,0,0,2,7,0,1,1,0],"Ago":[1,1,2,0,0,0,0,0,0,2,3,0,1,4,1],"Set":[1,6,1,0,0,0,0,0,0,2,5,0,4,2,4],"Ott":[1,0,3,0,0,0,0,1,0,1,6,0,3,2,0],"Nov":[0,5,2,0,0,0,0,1,1,3,4,0,2,3,1],"Dic":[2,4,8,1,0,0,0,0,1,1,4,0,2,1,1]},"CINI SILVIA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[4,0,0,0,0,2,0,0,0,0,0,0,0,0,3],"Mag":[3,0,0,0,0,6,0,0,0,0,0,0,0,0,6],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[2,0,2,0,4,1,0,0,0,1,0,0,2,0,2],"Ago":[0,0,2,0,5,2,0,0,0,2,0,0,2,0,0],"Set":[0,0,3,0,3,4,0,0,0,1,0,0,2,2,1],"Ott":[0,0,1,0,8,4,0,0,0,1,0,0,2,2,0],"Nov":[0,0,1,0,3,2,1,3,0,3,0,0,4,2,0],"Dic":[0,1,0,0,4,1,0,0,0,2,0,0,2,1,0]},"CIUFINI FILIPPO":{"Gen":[0,0,0,0,0,0,9,16,0,0,0,0,0,0,0],"Feb":[1,0,3,1,0,0,9,3,0,0,0,0,0,0,1],"Mar":[0,0,6,0,0,7,3,2,0,0,0,0,0,0,0],"Apr":[0,0,5,1,0,3,0,2,0,0,0,2,0,0,1],"Mag":[1,0,8,3,0,5,2,0,0,0,0,1,0,0,1],"Giu":[0,0,4,4,0,2,0,9,0,0,0,1,0,0,0],"Lug":[0,0,3,1,0,4,0,1,0,0,0,1,0,0,0],"Ago":[0,0,9,2,0,5,2,5,0,0,0,0,0,0,2],"Set":[1,0,4,4,0,4,1,1,0,0,0,1,0,0,0],"Ott":[0,0,8,3,0,2,4,1,0,0,0,1,0,0,0],"Nov":[0,0,10,4,0,5,2,0,0,0,0,0,0,0,0],"Dic":[0,0,4,1,0,1,11,0,0,0,0,1,0,0,0]},"CIULLINI ALESSIO":{"Gen":[0,0,0,0,0,1,12,3,0,0,0,0,1,1,0],"Feb":[0,0,0,0,0,0,8,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,1,10,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,8,7,0,1,0,0,2,0,0],"Mag":[0,0,0,0,0,0,11,7,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,5,7,0,0,0,0,2,1,0],"Lug":[0,0,0,0,0,0,6,2,0,1,0,0,2,0,0],"Ago":[0,0,0,0,0,0,14,3,0,1,0,0,2,0,0],"Set":[0,0,0,0,0,0,8,3,0,1,0,0,6,1,0],"Ott":[0,0,3,0,0,1,0,0,0,1,0,0,7,5,0],"Nov":[0,1,2,0,0,1,0,0,0,0,0,0,9,0,0],"Dic":[0,2,0,0,0,0,6,0,0,2,0,1,4,3,0]},"CORTI DANIELE":{"Gen":[0,0,0,0,0,0,5,11,0,0,0,0,0,3,0],"Feb":[0,0,0,0,0,0,13,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,5,6,0,0,0,0,0,1,0],"Apr":[0,0,0,0,0,0,7,8,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,7,5,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,11,2,0,0,0,0,2,1,0],"Lug":[0,0,0,0,0,0,5,1,0,0,0,0,2,1,0],"Ago":[0,0,0,0,0,1,12,1,0,0,0,0,1,2,0],"Set":[0,0,0,0,0,0,8,5,0,0,0,0,2,1,0],"Ott":[0,0,0,0,0,0,10,2,0,0,0,0,2,1,0],"Nov":[0,0,0,0,0,0,14,1,0,0,0,0,2,0,0],"Dic":[0,0,0,0,0,2,22,1,0,0,0,0,0,1,0]},"COZZA JESSICA":{"Gen":[0,6,1,0,4,2,0,0,0,0,0,1,0,0,0],"Feb":[0,2,0,0,1,2,4,6,0,0,0,0,0,0,0],"Mar":[0,2,1,0,7,0,1,2,0,0,0,0,0,0,0],"Apr":[0,4,2,0,8,0,0,0,0,0,0,0,0,0,2],"Mag":[1,2,1,0,9,0,2,0,0,0,0,0,0,0,0],"Giu":[1,7,1,0,2,5,1,5,0,0,0,0,0,0,0],"Lug":[1,0,0,0,6,0,1,7,0,0,0,1,0,0,0],"Ago":[0,3,1,0,3,5,5,6,0,0,0,0,0,0,0],"Set":[1,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,8,0,2,7,3,0,2,0,0,0,0,0,0,2],"Nov":[0,2,0,0,4,0,7,0,0,0,0,0,0,0,0],"Dic":[0,5,2,0,5,5,1,0,0,0,0,0,0,0,1]},"CUNI ELVIRA":{"Gen":[0,0,0,0,0,0,9,12,0,0,0,0,0,0,0],"Feb":[1,0,3,2,0,1,4,8,0,0,0,0,0,0,0],"Mar":[0,0,2,0,0,5,0,5,0,0,0,0,0,0,0],"Apr":[0,0,8,0,0,4,1,4,0,0,0,1,0,0,0],"Mag":[0,0,12,3,0,2,1,2,0,0,0,0,0,0,0],"Giu":[0,0,8,0,0,3,4,5,0,0,0,0,0,0,0],"Lug":[0,0,11,3,0,2,4,3,0,0,0,0,0,0,0],"Ago":[0,0,1,0,0,2,6,2,0,0,0,0,0,0,0],"Set":[0,0,3,3,0,1,1,2,0,0,0,0,0,0,0],"Ott":[0,0,2,1,0,5,10,2,0,0,0,0,0,0,0],"Nov":[0,0,9,1,0,2,1,5,0,0,0,1,0,0,0],"Dic":[1,0,6,2,0,4,0,3,0,0,0,0,0,0,0]},"D'ALEO GIOVANNA":{"Gen":[1,0,0,0,0,2,0,0,7,1,0,0,2,1,1],"Feb":[2,0,1,0,0,3,0,0,8,0,0,0,2,0,0],"Mar":[3,0,0,0,0,1,0,0,10,0,0,0,1,2,0],"Apr":[0,0,1,0,0,1,0,0,8,0,0,1,2,2,0],"Mag":[0,0,1,0,0,0,0,0,9,2,0,0,2,1,0],"Giu":[0,0,0,0,0,1,0,0,9,1,0,0,3,2,0],"Lug":[3,0,3,0,0,3,1,0,6,0,0,0,1,2,0],"Ago":[2,0,0,0,0,1,0,0,4,0,0,0,3,0,1],"Set":[2,0,1,0,0,0,0,0,7,1,0,0,3,3,0],"Ott":[2,0,0,2,0,1,0,0,6,0,0,0,2,2,0],"Nov":[0,0,1,0,0,1,0,0,16,1,0,0,1,0,0],"Dic":[0,0,1,0,0,1,0,0,6,4,0,0,3,2,0]},"DE MARCHI VALENTINA":{"Gen":[0,0,0,1,4,1,0,0,0,3,0,0,2,6,1],"Feb":[0,0,4,2,1,2,0,0,0,2,0,0,2,4,0],"Mar":[0,0,1,1,0,1,0,0,0,0,0,0,1,1,1],"Apr":[0,0,1,0,1,1,0,0,1,0,0,0,1,2,0],"Mag":[0,0,2,1,0,4,0,0,0,1,0,0,3,3,2],"Giu":[0,0,5,0,3,2,0,0,0,1,0,0,2,3,0],"Lug":[0,0,0,0,5,1,2,1,0,1,0,1,2,2,0],"Ago":[0,0,2,1,0,0,0,0,0,0,0,1,0,3,0],"Set":[0,0,0,0,2,0,13,0,0,1,0,0,1,0,0],"Ott":[0,0,1,1,4,2,2,3,0,1,0,0,1,2,0],"Nov":[0,0,0,0,9,1,0,4,0,1,0,0,0,2,0],"Dic":[0,0,0,0,4,0,1,0,0,1,0,0,0,2,1]},"DEL CASTILLO PATRICIA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"DERVISHAJ BRAHIM":{"Gen":[0,0,4,2,0,2,1,6,0,0,0,2,0,0,1],"Feb":[0,0,6,2,0,3,2,2,0,0,0,0,0,0,0],"Mar":[0,0,3,1,0,0,0,10,0,0,0,2,0,0,0],"Apr":[0,0,5,0,0,1,3,0,0,0,0,0,0,0,0],"Mag":[0,0,5,1,0,5,4,0,0,0,0,0,0,0,2],"Giu":[0,0,7,2,0,3,4,0,0,0,0,1,0,0,2],"Lug":[0,0,7,2,0,2,2,3,0,0,0,0,0,0,1],"Ago":[0,0,3,1,0,2,0,3,0,0,0,2,0,0,0],"Set":[1,0,6,0,0,3,0,1,0,0,0,1,0,0,0],"Ott":[0,0,3,0,0,3,1,2,1,0,0,1,0,0,5],"Nov":[0,0,3,1,0,6,0,0,0,0,0,2,5,0,3],"Dic":[1,0,1,0,0,1,3,4,0,0,0,2,2,0,3]},"DI LIBERATORE ANTONELLA":{"Gen":[0,0,10,4,0,4,0,0,0,0,0,0,0,0,0],"Feb":[0,0,10,1,0,4,0,0,0,0,0,1,0,0,0],"Mar":[0,0,8,5,0,4,0,0,0,0,0,0,0,0,0],"Apr":[0,0,6,1,0,5,0,0,0,0,0,0,0,0,0],"Mag":[0,0,5,6,0,4,0,0,0,0,0,1,0,0,0],"Giu":[0,0,8,3,0,3,0,0,0,0,0,1,0,0,1],"Lug":[1,0,8,2,0,8,0,0,0,0,0,1,0,0,0],"Ago":[1,0,2,3,0,3,0,0,0,0,0,0,0,0,1],"Set":[0,0,8,4,0,4,0,0,0,0,0,2,0,0,0],"Ott":[0,0,7,1,0,9,0,0,0,0,0,1,0,0,0],"Nov":[0,0,9,4,0,4,0,0,0,0,0,1,0,0,0],"Dic":[0,0,5,5,0,4,0,0,0,0,0,0,0,0,0]},"DI ROSA ANDREA":{"Gen":[0,0,0,0,0,2,0,0,4,1,5,1,2,1,1],"Feb":[1,0,0,0,1,0,0,0,3,2,2,1,0,2,0],"Mar":[1,0,0,0,2,2,0,0,4,0,1,0,1,2,0],"Apr":[1,0,1,0,0,4,0,0,8,2,1,0,0,1,0],"Mag":[1,0,1,0,1,1,0,0,3,1,3,0,1,2,0],"Giu":[0,0,0,0,0,1,11,0,0,0,0,0,0,0,0],"Lug":[4,0,0,0,2,2,3,0,3,0,2,0,1,0,1],"Ago":[3,0,0,0,0,5,1,0,3,0,3,0,0,2,0],"Set":[1,0,0,0,0,2,2,0,0,0,1,0,1,0,0],"Ott":[4,0,0,0,0,5,0,0,4,0,6,0,0,0,0],"Nov":[0,0,0,1,0,3,1,0,10,0,3,0,0,0,0],"Dic":[0,0,0,1,0,2,1,0,7,0,5,0,0,1,0]},"DI VITO JULIA":{"Gen":[2,0,0,0,4,2,0,0,0,4,0,0,4,2,0],"Feb":[0,0,0,1,1,2,0,0,0,1,0,0,1,4,1],"Mar":[0,0,1,0,3,1,0,0,0,1,0,0,4,0,0],"Apr":[0,0,1,0,1,0,0,0,0,3,2,0,4,1,0],"Mag":[0,0,0,0,0,3,0,0,0,1,7,1,2,2,0],"Giu":[0,0,1,0,3,2,0,0,0,1,6,1,3,1,0],"Lug":[0,0,0,0,3,1,0,0,0,0,1,0,2,0,0],"Ago":[0,0,0,1,4,1,0,0,0,2,4,1,4,2,0],"Set":[0,0,0,0,4,0,0,0,0,1,4,1,4,2,0],"Ott":[0,0,0,0,2,4,0,0,0,0,4,0,4,2,0],"Nov":[0,0,1,0,2,2,0,0,0,0,4,0,1,1,0],"Dic":[0,0,0,0,3,2,0,0,0,2,3,1,2,4,0]},"DINI CHIARA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,5,0,0,2,1,1,0,1,0,1,6,0,1],"Mag":[0,0,6,1,0,1,0,0,0,3,0,1,1,0,0],"Giu":[0,0,0,0,0,1,1,9,0,2,0,0,3,0,1],"Lug":[0,0,3,4,0,3,1,0,0,1,0,2,4,0,0],"Ago":[0,0,2,2,0,3,0,3,0,1,0,0,1,0,0],"Set":[0,0,3,0,0,0,0,0,0,1,0,0,4,0,0],"Ott":[0,0,3,2,0,4,0,0,0,2,0,1,7,0,0],"Nov":[0,0,3,1,0,1,1,0,0,5,0,0,3,3,0],"Dic":[0,0,3,1,0,2,0,2,0,1,0,0,6,1,0]},"FABBRI GIANLUCA":{"Gen":[0,0,0,0,0,1,0,0,10,0,0,0,0,0,0],"Feb":[2,0,0,0,0,1,0,0,15,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,11,0,0,0,0,0,0],"Apr":[0,0,0,0,0,2,0,0,7,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,9,0,0,0,0,0,0],"Giu":[0,0,1,0,0,0,0,0,12,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,6,0,0,0,0,0,0],"Ago":[1,0,2,0,0,1,0,0,15,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,14,0,0,0,0,0,0],"Ott":[0,0,1,0,0,0,0,0,19,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,11,0,0,0,0,0,0],"Dic":[0,0,3,0,0,0,0,0,16,0,0,0,0,0,0]},"FAGORZI ALESSANDRO":{"Gen":[2,0,2,1,0,2,0,0,3,0,0,0,4,0,0],"Feb":[2,0,0,1,0,3,1,0,6,1,0,0,4,1,0],"Mar":[0,0,1,0,0,2,0,2,4,2,0,1,1,0,0],"Apr":[0,0,2,0,0,1,2,8,3,0,0,0,2,0,1],"Mag":[0,0,0,0,0,3,0,0,8,2,0,0,2,0,0],"Giu":[1,0,0,2,0,0,0,1,8,3,0,0,5,0,0],"Lug":[1,0,0,2,0,5,1,0,6,0,0,0,2,0,0],"Ago":[6,0,2,2,0,1,1,0,6,3,0,0,4,0,0],"Set":[0,0,0,0,0,0,1,0,2,0,0,0,3,0,0],"Ott":[2,0,1,0,0,0,0,0,8,3,0,0,4,1,0],"Nov":[0,0,0,1,0,1,0,0,7,2,0,2,4,1,0],"Dic":[0,0,1,0,0,1,1,0,9,1,0,1,1,0,1]},"FALCO GENNARO":{"Gen":[0,0,0,0,5,3,1,0,0,0,0,0,4,4,0],"Feb":[0,0,2,0,5,0,0,0,0,2,0,1,2,5,0],"Mar":[0,0,1,1,4,5,0,0,0,1,0,1,3,0,0],"Apr":[0,0,1,0,0,3,0,0,0,2,0,0,2,5,0],"Mag":[0,0,2,0,1,3,0,0,0,3,0,0,4,4,0],"Giu":[0,0,0,0,3,3,0,0,0,1,0,0,1,2,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,2,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,2,1,0,0,0,2,0,0,0,2,0],"Nov":[0,0,0,0,3,2,0,0,0,3,0,0,3,4,0],"Dic":[0,0,2,0,3,1,0,0,0,0,0,0,3,3,1]},"FAROLFI GIACOMO":{"Gen":[0,0,1,0,7,5,0,0,0,0,0,1,3,0,4],"Feb":[0,0,2,0,3,2,0,0,0,0,0,0,5,0,1],"Mar":[0,0,4,0,3,0,3,0,0,1,0,0,5,0,0],"Apr":[0,0,1,0,2,0,8,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,4,0,0,0,0,0,0,0,9,0,0],"Giu":[0,0,3,0,3,3,1,1,0,1,0,0,4,0,1],"Lug":[0,0,0,0,2,0,0,0,0,2,0,0,3,0,0],"Ago":[0,0,1,0,2,2,0,0,0,3,0,0,3,0,2],"Set":[0,0,0,0,0,3,0,0,0,5,0,0,1,0,0],"Ott":[0,0,1,2,6,2,2,0,0,0,0,0,6,0,0],"Nov":[0,0,3,0,4,0,0,0,0,2,0,0,3,0,0],"Dic":[0,0,1,0,0,2,0,6,0,1,0,0,5,0,0]},"FERRETTI ASHLEY":{"Gen":[0,0,4,3,8,3,0,0,0,0,0,0,0,0,1],"Feb":[0,0,3,2,7,4,0,1,0,0,0,1,0,0,0],"Mar":[0,0,2,1,7,4,0,1,0,0,0,0,0,0,0],"Apr":[0,0,1,1,5,5,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,9,1,1,2,0,0,0,0,0,0,0],"Giu":[0,0,2,1,7,2,4,0,0,0,0,1,0,0,0],"Lug":[0,0,0,0,5,5,1,7,0,0,0,0,0,0,1],"Ago":[1,0,0,0,7,3,0,0,0,0,0,1,0,0,0],"Set":[0,0,0,0,9,6,2,0,0,0,0,0,0,0,2],"Ott":[0,0,0,0,8,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,2,0,6,1,0,0,0,0,0,0,8,0,4]},"FERRI WALTER":{"Gen":[3,0,0,0,0,1,0,0,12,0,0,0,0,0,0],"Feb":[1,0,0,0,0,0,0,0,14,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,16,0,0,0,0,0,0],"Apr":[0,0,0,0,0,1,0,0,18,0,0,0,0,0,0],"Mag":[0,0,0,0,0,1,0,0,20,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,10,0,0,0,0,0,0],"Lug":[2,0,0,0,0,1,0,0,17,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,24,0,0,0,0,0,0],"Set":[0,0,0,0,0,1,0,0,19,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,18,0,0,0,0,0,0],"Nov":[0,0,0,0,0,3,0,0,17,0,0,0,0,0,0],"Dic":[0,0,0,0,0,3,0,0,18,0,0,0,0,0,0]},"FIORAVANTI CHIARA":{"Gen":[0,0,4,5,0,1,5,0,0,0,0,0,0,0,0],"Feb":[0,0,4,4,0,3,3,4,0,0,0,0,0,0,0],"Mar":[1,0,6,0,0,1,3,1,0,0,0,1,0,0,0],"Apr":[0,0,7,1,0,6,2,0,0,0,0,1,0,0,0],"Mag":[0,0,0,2,0,2,15,0,0,0,0,0,0,0,0],"Giu":[0,0,2,0,0,6,3,3,0,0,0,0,0,0,1],"Lug":[0,0,8,1,0,0,0,4,0,0,0,0,0,0,1],"Ago":[1,0,11,2,0,4,1,2,0,0,0,0,0,0,1],"Set":[0,0,7,5,0,1,3,1,0,0,0,1,0,0,2],"Ott":[0,0,2,1,0,2,2,0,0,0,0,0,0,0,1],"Nov":[0,0,2,2,0,4,3,3,0,0,0,1,0,0,2],"Dic":[1,0,5,2,0,1,0,10,0,0,0,0,0,0,0]},"FIORENTINO ROBERTA":{"Gen":[0,0,0,0,0,0,14,3,0,0,0,0,0,0,0],"Feb":[0,0,1,0,0,0,10,6,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,10,6,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,9,4,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,9,4,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,13,5,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,12,8,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,1,8,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,11,8,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,4,10,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,6,10,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,7,6,0,0,0,0,0,0,0]},"FIORILLI IRENE":{"Gen":[0,0,0,0,9,6,0,0,0,0,0,1,0,0,0],"Feb":[1,0,3,0,9,7,0,0,0,0,0,0,0,0,0],"Mar":[0,0,3,0,5,4,0,0,0,0,0,1,0,0,2],"Apr":[1,0,3,1,10,3,0,0,0,0,0,1,0,0,2],"Mag":[0,0,2,0,5,3,0,0,0,0,0,2,0,0,0],"Giu":[1,0,4,1,11,2,0,0,0,0,0,1,0,0,0],"Lug":[1,0,1,0,15,3,0,0,0,0,0,0,0,0,2],"Ago":[0,0,2,2,11,4,0,0,0,0,0,1,0,0,1],"Set":[0,0,1,0,5,2,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,12,6,0,0,0,0,0,1,0,0,2],"Nov":[0,0,0,1,12,2,0,0,0,0,0,0,0,0,1],"Dic":[0,0,2,3,7,3,0,0,0,0,0,1,0,0,0]},"FRANCHI SARA":{"Gen":[1,0,4,2,0,3,0,2,0,0,0,1,0,0,0],"Feb":[1,0,9,2,0,2,1,2,0,0,0,1,0,0,0],"Mar":[2,0,1,2,0,4,3,1,0,0,0,0,0,0,0],"Apr":[0,0,6,0,0,6,3,2,0,0,0,0,0,0,0],"Mag":[0,0,7,3,0,1,2,3,0,0,0,0,0,0,2],"Giu":[0,0,2,0,0,2,1,2,0,0,0,0,0,0,0],"Lug":[0,0,1,0,0,1,1,15,0,0,0,0,0,0,0],"Ago":[1,0,10,4,0,2,3,2,0,0,0,0,0,0,0],"Set":[0,0,8,1,0,6,3,1,0,0,0,0,0,0,0],"Ott":[0,0,4,0,0,3,2,1,0,0,0,0,0,0,1],"Nov":[0,0,8,3,0,5,2,0,0,0,0,0,0,0,0],"Dic":[3,0,8,2,0,6,0,0,0,0,0,0,0,0,0]},"FRANDI SILVIA":{"Gen":[0,0,0,3,7,6,1,0,0,0,0,0,0,0,1],"Feb":[0,0,5,3,3,5,0,0,0,0,0,0,0,0,0],"Mar":[1,0,3,1,7,4,0,0,0,0,0,1,0,0,0],"Apr":[0,0,4,3,6,1,0,0,0,0,0,0,0,0,0],"Mag":[0,0,4,0,10,4,1,0,0,0,0,0,0,0,0],"Giu":[0,0,2,4,9,3,0,0,0,0,0,1,0,0,0],"Lug":[0,0,9,2,3,3,0,0,0,0,0,0,0,0,0],"Ago":[0,0,4,2,11,3,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,4,2,0,0,0,0,0,0,0,0,0],"Ott":[0,0,2,0,0,1,13,0,0,0,0,0,0,0,0],"Nov":[0,0,2,1,11,2,0,1,0,0,0,0,0,0,2],"Dic":[0,0,2,2,6,3,2,0,0,0,0,1,0,0,1]},"GAGGELLI MATTEO":{"Gen":[0,0,0,0,4,1,0,0,5,1,0,0,2,1,0],"Feb":[1,0,0,0,7,0,0,0,6,0,0,0,2,1,0],"Mar":[0,0,0,0,3,2,0,0,6,0,0,0,1,2,0],"Apr":[0,0,0,0,0,1,1,0,9,2,0,0,1,2,0],"Mag":[0,0,0,0,1,1,0,0,6,1,0,0,0,0,0],"Giu":[1,0,0,0,1,1,0,0,8,0,0,0,1,0,0],"Lug":[0,0,0,0,2,2,0,0,1,0,0,0,3,2,0],"Ago":[1,0,0,0,4,0,0,0,13,0,0,0,0,1,0],"Set":[0,0,0,0,3,3,0,0,9,0,0,0,2,0,0],"Ott":[0,0,0,0,1,0,0,0,9,0,0,0,2,2,0],"Nov":[0,0,0,0,2,1,3,0,7,0,0,1,0,0,1],"Dic":[0,0,0,0,0,2,3,0,8,0,0,0,2,0,0]},"GALEOTTI MONICA":{"Gen":[0,3,2,0,1,1,0,0,0,0,0,0,8,1,0],"Feb":[0,1,5,2,0,0,0,0,0,0,0,0,3,2,3],"Mar":[0,5,2,0,0,3,0,0,0,1,0,0,3,1,0],"Apr":[0,3,0,0,0,0,0,0,0,4,0,0,2,4,0],"Mag":[0,2,1,0,1,3,0,0,0,2,0,0,4,3,0],"Giu":[2,6,0,1,0,0,0,0,0,3,0,0,4,0,0],"Lug":[0,4,0,0,0,3,0,0,0,1,0,0,6,4,0],"Ago":[0,2,1,0,0,1,0,0,0,1,0,0,5,0,0],"Set":[0,6,0,0,0,0,0,0,0,3,0,1,4,4,0],"Ott":[0,5,0,0,0,0,0,0,0,1,0,1,6,4,0],"Nov":[0,1,0,0,0,0,0,0,1,3,0,0,10,1,0],"Dic":[0,5,0,0,0,0,0,4,0,0,0,0,4,1,1]},"GATTAI ILARIA":{"Gen":[1,0,2,2,0,3,0,0,0,2,0,0,6,1,0],"Feb":[0,0,4,0,0,0,0,3,0,1,0,0,4,5,0],"Mar":[0,0,1,0,0,2,5,0,0,1,0,0,1,1,0],"Apr":[0,0,2,1,0,0,4,1,0,1,0,0,3,1,2],"Mag":[0,0,0,0,0,1,0,3,0,3,0,0,2,0,0],"Giu":[1,0,1,1,0,1,0,0,0,3,0,2,4,2,1],"Lug":[1,0,0,0,0,1,0,0,0,0,0,0,9,10,1],"Ago":[0,0,1,0,0,0,0,0,0,1,0,0,14,6,1],"Set":[0,0,1,0,0,0,0,0,0,2,0,0,4,1,0],"Ott":[1,0,2,2,0,1,0,0,0,6,0,0,6,2,0],"Nov":[0,0,2,0,0,2,0,7,0,2,0,0,3,1,0],"Dic":[0,0,2,0,0,5,0,1,0,2,0,0,4,3,0]},"GATTI MARTINA":{"Gen":[0,0,2,8,0,1,1,5,0,0,0,0,0,0,0],"Feb":[0,0,5,2,0,0,4,5,0,0,0,1,0,0,0],"Mar":[0,0,7,3,0,2,0,2,0,0,0,0,0,0,0],"Apr":[0,0,6,3,0,4,4,1,0,0,0,0,0,0,0],"Mag":[0,0,3,0,0,1,1,2,0,1,0,0,0,0,0],"Giu":[0,0,8,1,0,1,0,5,0,0,0,1,0,0,0],"Lug":[0,0,3,0,0,0,10,0,0,0,0,0,0,0,0],"Ago":[0,0,7,1,0,0,0,7,0,0,0,0,0,0,0],"Set":[0,0,1,0,0,0,0,4,0,0,0,0,0,0,0],"Ott":[0,0,3,2,0,1,1,2,0,0,0,1,0,0,0],"Nov":[2,0,2,1,0,5,0,1,0,0,0,0,0,0,0],"Dic":[1,0,2,0,0,0,3,6,0,0,0,1,0,0,0]},"GERXI ROMINA":{"Gen":[1,0,6,3,3,5,0,0,0,0,0,0,0,0,1],"Feb":[2,0,5,2,3,5,0,0,0,0,0,0,0,0,2],"Mar":[0,0,5,0,4,4,0,0,0,0,0,0,0,0,2],"Apr":[1,0,3,0,5,3,0,2,0,0,0,0,0,0,0],"Mag":[0,0,1,0,9,6,2,0,0,0,0,0,0,0,2],"Giu":[0,0,2,0,5,4,0,6,0,0,0,0,0,0,1],"Lug":[0,0,0,1,5,2,0,2,0,0,0,0,0,1,0],"Ago":[0,0,0,2,5,3,1,0,0,0,0,0,0,0,1],"Set":[1,0,2,0,7,6,1,2,0,0,0,0,0,0,1],"Ott":[1,0,2,1,5,5,1,1,0,0,0,0,0,0,0],"Nov":[0,0,2,3,8,2,1,0,0,0,0,0,0,0,2],"Dic":[1,0,2,0,8,5,1,1,0,0,0,0,0,0,1]},"GHELARDINI ANNA":{"Gen":[0,0,4,0,0,0,9,2,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,15,0,0,0,0,0,0,0,0],"Mar":[0,0,8,1,0,4,0,3,0,0,0,0,0,0,1],"Apr":[0,0,6,0,0,6,1,3,0,0,0,1,0,0,0],"Mag":[0,0,7,4,0,4,0,0,0,0,0,0,0,0,2],"Giu":[0,0,9,0,0,3,0,2,0,0,0,0,0,0,0],"Lug":[1,0,5,2,0,0,0,3,0,0,0,0,0,0,1],"Ago":[1,0,6,2,0,6,0,5,0,0,0,0,0,0,0],"Set":[0,0,5,0,0,4,1,8,0,0,0,0,0,0,0],"Ott":[0,0,7,1,0,3,1,4,0,0,0,1,0,0,0],"Nov":[0,0,3,2,0,3,1,1,0,0,0,0,0,0,1],"Dic":[2,0,4,1,0,4,5,2,0,0,0,1,0,0,0]},"GIANCOTTI TERESA":{"Gen":[0,1,0,0,1,1,0,10,0,0,0,0,2,0,1],"Feb":[0,2,1,1,3,3,0,0,0,1,0,0,3,1,0],"Mar":[0,3,0,0,4,0,0,1,0,0,0,1,2,0,0],"Apr":[1,3,1,0,4,3,0,1,0,0,0,0,3,2,0],"Mag":[0,3,2,1,1,3,0,1,0,1,0,1,3,2,0],"Giu":[0,2,1,0,0,3,1,0,0,2,0,1,5,0,0],"Lug":[0,2,0,0,2,0,0,0,0,1,0,1,0,0,0],"Ago":[0,6,0,0,2,2,4,0,0,0,0,0,1,1,0],"Set":[0,2,1,0,0,1,7,0,0,2,0,1,2,0,0],"Ott":[0,5,1,0,2,3,0,0,0,3,0,2,1,0,1],"Nov":[0,3,1,0,5,0,0,0,0,0,0,0,1,1,1],"Dic":[1,2,1,0,2,3,0,1,0,1,0,0,5,0,0]},"GIUSTI FERREIRA NAYARA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[3,0,0,0,0,3,0,0,0,0,0,0,0,0,0],"Ott":[3,0,0,0,0,12,0,0,0,0,0,0,0,2,3],"Nov":[0,0,0,0,0,5,0,0,0,0,0,0,0,0,3],"Dic":[0,0,5,0,0,1,0,1,0,0,0,0,0,0,2]},"GIUSTI FERRERA NAYARA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,2,0,0,0,0,0,0,0,0,0],"Dic":[0,0,5,0,0,0,1,2,0,0,0,0,0,0,0]},"GOLINI SANDRA":{"Gen":[0,0,2,1,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,1,0,0,1,0,1,0,1,0,0,1,0,0],"Mar":[0,0,0,1,0,0,1,2,0,1,0,0,0,1,0],"Apr":[0,0,0,1,0,0,0,2,0,1,0,0,1,0,0],"Mag":[0,0,0,0,0,0,1,0,0,1,0,0,1,0,1],"Giu":[0,0,2,0,0,0,0,0,0,1,0,0,0,0,0],"Lug":[0,0,1,0,0,1,0,0,0,1,0,0,1,0,0],"Ago":[1,0,1,0,0,1,0,1,0,1,0,0,1,1,0],"Set":[0,0,1,0,0,3,1,0,0,0,0,0,1,0,0],"Ott":[0,0,3,1,0,1,0,0,0,1,0,0,0,0,1],"Nov":[0,0,4,0,0,1,1,0,0,0,0,0,0,0,0],"Dic":[0,0,3,1,0,1,1,0,0,0,0,0,0,0,0]},"GRAPPOLINI ANDREA":{"Gen":[0,0,5,0,7,3,0,0,0,0,0,0,0,0,0],"Feb":[1,0,1,0,5,5,1,0,0,0,0,0,0,0,1],"Mar":[0,0,5,0,5,1,0,0,0,0,0,0,0,0,0],"Apr":[0,0,3,1,6,1,2,1,0,0,0,0,0,0,0],"Mag":[0,0,0,0,3,1,4,0,1,0,0,0,0,0,1],"Giu":[0,0,0,1,8,8,0,1,0,0,0,0,0,0,1],"Lug":[0,0,0,1,3,0,0,1,0,0,0,0,0,0,1],"Ago":[0,0,1,3,13,3,1,1,0,0,0,0,0,0,0],"Set":[1,0,2,2,12,3,0,0,0,0,0,0,0,0,0],"Ott":[0,0,3,2,7,2,0,0,1,0,0,0,0,0,1],"Nov":[0,0,2,0,2,1,3,0,1,0,0,0,0,0,0],"Dic":[0,0,3,2,10,3,0,4,0,0,0,0,0,0,3]},"GUALTIERI GIULIA":{"Gen":[1,0,6,5,0,6,0,0,0,0,0,1,0,0,0],"Feb":[0,0,9,3,0,0,0,0,0,0,0,1,0,0,0],"Mar":[0,0,7,3,0,2,0,0,0,0,0,0,0,0,0],"Apr":[0,0,3,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,7,1,0,5,0,0,0,0,0,1,0,0,0],"Giu":[1,0,5,3,0,6,0,0,0,0,0,0,0,0,1],"Lug":[0,0,5,0,0,1,0,0,0,0,0,0,0,0,0],"Ago":[1,0,12,5,0,2,0,0,0,0,0,0,0,0,1],"Set":[0,0,4,5,0,5,0,0,0,0,0,1,0,0,1],"Ott":[0,0,11,2,0,5,0,0,0,0,0,0,0,0,1],"Nov":[0,0,6,1,0,7,0,0,0,0,0,1,0,0,0],"Dic":[0,0,6,2,0,6,0,0,0,0,0,1,0,0,0]},"GUGLIELMI MONICA":{"Gen":[0,0,12,5,0,2,0,0,0,0,0,1,0,0,0],"Feb":[0,0,5,5,0,5,0,0,0,0,0,0,0,0,0],"Mar":[0,0,8,1,0,7,0,0,0,0,0,1,0,0,0],"Apr":[0,0,5,5,0,5,0,0,0,0,0,2,0,0,0],"Mag":[0,0,9,1,0,5,0,0,0,0,0,0,0,0,0],"Giu":[0,0,11,7,0,1,0,0,0,0,0,0,0,0,1],"Lug":[0,0,13,5,0,2,0,0,0,0,0,1,0,0,0],"Ago":[0,0,3,1,0,4,0,0,0,0,0,2,0,0,0],"Set":[0,0,8,2,0,5,0,0,0,0,0,0,0,0,0],"Ott":[1,0,7,7,0,4,0,0,0,0,0,0,0,0,0],"Nov":[0,0,10,2,0,6,0,0,0,0,0,1,0,0,0],"Dic":[0,0,7,3,0,3,0,0,0,0,0,1,0,0,0]},"LAMPERI BENEDETTA":{"Gen":[0,0,7,2,0,5,0,2,0,0,0,0,0,0,0],"Feb":[1,0,1,3,0,4,3,1,0,0,0,0,0,0,0],"Mar":[0,0,2,3,0,1,2,8,0,0,0,0,0,0,0],"Apr":[0,0,6,2,0,3,2,1,0,0,0,1,0,0,0],"Mag":[0,0,4,3,0,6,2,3,0,0,0,0,0,0,0],"Giu":[0,0,6,6,0,0,0,4,0,0,0,0,0,0,0],"Lug":[0,0,7,2,0,3,3,4,0,0,0,0,0,0,0],"Ago":[0,0,3,4,0,2,0,2,0,0,0,0,0,0,0],"Set":[0,0,8,3,0,3,0,4,0,0,0,0,0,0,0],"Ott":[0,0,10,4,0,4,0,2,0,0,0,0,0,0,0],"Nov":[0,0,6,3,0,2,0,4,0,0,0,0,0,0,0],"Dic":[0,0,10,3,0,2,0,2,0,0,0,0,0,0,0]},"LASTRUCCI ENRICO":{"Gen":[0,0,1,1,0,0,0,1,7,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,4,0,0,1,0,0,12,0,0,0,0,0,3],"Apr":[0,0,2,0,0,1,0,0,10,0,0,0,0,0,0],"Mag":[0,0,2,0,0,2,0,0,5,0,0,0,0,0,0],"Giu":[0,0,1,0,0,1,0,0,14,0,0,0,0,0,1],"Lug":[0,0,4,0,0,3,0,0,18,0,0,0,0,0,0],"Ago":[0,0,4,0,0,3,0,0,6,0,0,0,0,0,0],"Set":[2,0,3,0,0,2,0,0,9,0,0,0,0,0,0],"Ott":[0,0,5,0,0,0,0,0,9,0,0,0,0,0,0],"Nov":[0,0,6,0,0,1,0,0,11,0,0,0,0,0,0],"Dic":[2,0,5,0,0,1,0,0,11,0,0,0,0,0,0]},"LO GIUDICE GUIDO":{"Gen":[3,1,0,0,1,2,0,0,8,0,0,0,0,0,0],"Feb":[1,5,0,0,5,1,0,0,3,0,0,0,0,0,0],"Mar":[0,2,0,0,2,0,7,2,5,0,0,0,0,0,0],"Apr":[0,4,0,0,1,2,4,0,7,0,0,0,0,0,0],"Mag":[0,1,3,0,5,1,0,2,6,0,0,0,0,0,0],"Giu":[0,1,0,0,3,1,0,0,1,0,0,0,0,0,0],"Lug":[3,1,3,0,1,2,1,2,4,0,0,0,0,0,0],"Ago":[1,1,3,0,0,1,1,7,3,0,0,0,0,0,0],"Set":[2,1,1,0,5,3,1,2,2,0,0,0,0,0,0],"Ott":[1,0,0,0,2,0,0,9,1,0,0,0,0,0,0],"Nov":[0,3,0,0,4,0,1,0,6,0,0,0,0,0,0],"Dic":[2,3,0,0,6,0,1,0,7,0,0,0,0,0,0]},"LORENZO GIULIA":{"Gen":[0,0,6,4,0,4,0,1,0,0,0,0,5,0,1],"Feb":[2,0,4,1,0,6,0,0,0,3,0,1,2,0,1],"Mar":[0,0,4,5,0,5,0,0,0,1,0,0,2,0,0],"Apr":[1,0,5,2,0,1,0,0,0,3,0,0,2,0,0],"Mag":[1,0,4,2,0,4,0,0,0,2,0,0,5,0,2],"Giu":[0,0,5,1,0,6,0,0,0,2,0,1,3,0,1],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"LUMINI ENRICO":{"Gen":[0,0,1,0,1,2,0,0,0,1,2,0,4,2,0],"Feb":[0,0,6,2,2,5,0,0,0,0,2,0,1,1,0],"Mar":[1,0,1,0,1,1,0,0,0,1,3,0,5,3,0],"Apr":[0,0,0,0,7,2,0,0,0,0,3,0,5,0,0],"Mag":[3,0,5,0,0,3,0,0,0,0,0,0,2,0,1],"Giu":[2,0,0,0,2,1,0,0,0,2,6,0,5,2,0],"Lug":[1,0,0,0,0,1,0,0,0,0,3,0,3,1,0],"Ago":[0,0,2,0,1,4,0,1,0,2,5,0,3,3,0],"Set":[1,0,0,0,1,1,8,2,0,1,1,0,4,1,0],"Ott":[0,0,1,0,6,1,1,0,0,0,4,0,3,2,0],"Nov":[0,0,0,0,2,2,0,0,0,1,3,0,6,0,0],"Dic":[0,0,0,1,3,1,0,0,0,2,5,0,5,1,0]},"MAGHERINI ANDREA":{"Gen":[1,0,0,0,0,0,0,0,12,0,3,0,0,0,0],"Feb":[0,0,0,0,1,0,0,0,12,0,6,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,11,0,4,0,0,0,0],"Apr":[0,0,1,0,0,1,0,0,12,0,3,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,9,0,2,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,16,0,3,0,0,0,0],"Lug":[3,0,0,0,0,0,0,0,15,0,3,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,3,0,3,0,0,0,0],"Set":[3,0,0,0,0,1,0,0,6,0,9,0,0,0,0],"Ott":[0,0,0,0,0,3,0,0,17,0,1,0,0,0,0],"Nov":[0,0,2,1,0,2,0,0,13,0,1,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,14,0,2,0,0,0,0]},"MAGLIOCCO SIMONA":{"Gen":[0,0,10,3,0,7,0,0,0,0,0,0,0,0,0],"Feb":[1,0,1,10,0,6,0,0,0,0,0,0,0,0,0],"Mar":[0,0,2,4,0,4,0,0,0,0,0,0,0,0,0],"Apr":[0,0,9,3,0,7,0,0,0,0,0,0,0,0,0],"Mag":[0,0,2,0,0,4,2,2,0,0,0,0,0,0,0],"Giu":[0,0,2,0,0,0,13,1,0,0,0,0,0,0,0],"Lug":[0,0,6,1,0,0,0,4,0,0,0,1,0,0,0],"Ago":[0,0,9,1,0,3,4,0,0,0,0,2,0,0,1],"Set":[1,0,6,2,0,5,2,1,0,0,0,0,0,0,0],"Ott":[0,0,3,2,0,3,1,8,0,0,0,0,1,0,0],"Nov":[0,0,2,1,0,4,0,2,0,0,0,1,4,0,1],"Dic":[0,0,2,2,0,5,3,2,0,0,0,0,3,0,3]},"MAGNI VALENTINA":{"Gen":[0,0,1,0,0,1,1,1,0,1,11,0,5,1,2],"Feb":[0,0,1,0,0,0,0,0,0,2,7,0,3,2,0],"Mar":[1,0,2,1,0,0,0,1,0,2,10,0,3,1,0],"Apr":[1,0,0,0,0,2,1,0,0,2,1,0,4,5,0],"Mag":[4,0,2,1,0,1,1,2,0,0,3,0,3,0,0],"Giu":[4,0,1,0,0,0,1,1,0,3,5,0,8,1,0],"Lug":[1,0,0,3,0,0,1,1,0,3,7,0,6,2,0],"Ago":[1,0,1,0,0,1,0,1,0,3,2,0,1,3,0],"Set":[0,0,3,0,0,0,0,0,0,1,4,0,5,2,1],"Ott":[0,0,3,0,0,0,1,2,0,3,9,0,4,1,1],"Nov":[0,0,3,0,0,1,3,0,0,2,6,0,4,2,0],"Dic":[0,2,3,1,0,0,0,0,0,0,10,0,3,0,1]},"MALINAO RUTH":{"Gen":[0,0,4,1,7,3,0,0,0,0,0,0,0,0,0],"Feb":[1,0,2,0,7,2,0,0,0,0,0,1,0,0,0],"Mar":[0,0,4,1,10,2,0,0,0,0,0,0,0,0,1],"Apr":[0,0,2,0,4,6,0,2,0,0,0,0,0,0,0],"Mag":[0,0,3,1,11,1,0,0,0,0,0,1,0,0,0],"Giu":[0,0,4,0,8,3,0,0,0,0,0,0,0,0,0],"Lug":[0,0,1,1,10,7,0,0,0,0,0,1,0,0,0],"Ago":[0,0,0,0,7,1,0,0,0,0,0,0,0,0,0],"Set":[0,0,4,0,7,4,0,0,0,0,0,0,0,0,0],"Ott":[0,0,2,1,6,4,0,0,0,0,0,1,0,0,1],"Nov":[0,0,1,1,5,2,0,6,0,0,0,0,0,0,0],"Dic":[0,0,2,0,7,0,0,4,0,0,0,0,0,0,0]},"MALLARDO SISTO":{"Gen":[2,0,0,0,2,0,0,0,11,2,0,0,0,1,0],"Feb":[2,0,1,0,2,1,0,0,4,0,0,0,3,0,0],"Mar":[1,0,0,0,3,0,0,0,12,0,0,0,0,1,0],"Apr":[0,0,0,0,4,0,0,0,2,0,0,0,1,1,1],"Mag":[0,0,0,0,3,0,0,0,12,0,0,0,1,0,0],"Giu":[0,0,0,0,2,0,0,0,8,0,0,0,1,0,0],"Lug":[1,0,0,0,2,3,0,0,4,2,0,0,3,2,0],"Ago":[3,0,1,1,5,1,0,0,4,0,0,1,0,0,0],"Set":[1,0,0,0,1,0,0,0,6,0,0,0,0,1,0],"Ott":[2,0,0,0,3,0,0,0,4,2,0,0,1,2,0],"Nov":[0,0,2,0,1,3,0,0,3,0,0,0,0,1,0],"Dic":[0,0,0,0,2,0,0,0,4,0,0,0,2,1,0]},"MANCE ERVIN":{"Gen":[0,0,1,0,4,0,0,0,0,0,0,0,5,0,0],"Feb":[0,0,0,0,2,1,9,0,0,0,0,0,2,0,0],"Mar":[0,0,2,0,4,1,0,0,0,4,0,0,2,2,0],"Apr":[2,0,1,0,5,1,1,0,0,2,0,0,3,1,0],"Mag":[0,0,1,0,8,3,0,0,0,2,0,1,3,1,0],"Giu":[0,0,0,0,5,0,0,0,0,0,0,0,1,0,0],"Lug":[0,0,3,0,3,0,0,0,0,2,0,0,1,0,0],"Ago":[2,0,0,0,5,2,4,0,0,3,0,0,2,0,1],"Set":[1,0,1,0,2,2,0,0,0,5,0,0,2,0,3],"Ott":[0,0,0,0,2,0,8,0,0,1,0,0,0,2,0],"Nov":[0,0,2,0,3,2,0,0,0,2,0,1,6,0,0],"Dic":[0,0,2,1,6,1,0,0,0,2,0,0,4,0,1]},"MANETTI GIULIA":{"Gen":[0,0,10,2,0,8,0,0,0,0,0,0,0,0,0],"Feb":[0,0,8,2,0,6,0,0,0,0,0,0,0,0,0],"Mar":[0,0,12,1,0,1,0,0,0,0,0,1,0,0,0],"Apr":[0,0,9,2,0,5,0,0,0,0,0,1,0,0,0],"Mag":[1,0,8,1,0,3,0,0,0,0,0,0,0,0,0],"Giu":[1,0,14,0,0,4,0,0,0,0,0,0,0,0,1],"Lug":[1,0,8,1,0,10,0,0,0,0,0,0,0,0,0],"Ago":[0,0,5,0,0,7,0,0,0,0,0,1,0,0,0],"Set":[1,0,12,2,0,2,0,0,0,0,0,1,0,0,0],"Ott":[0,0,11,3,0,4,0,0,0,0,0,2,0,0,0],"Nov":[0,0,9,3,0,6,0,0,0,0,0,0,0,0,1],"Dic":[0,0,6,4,0,5,0,0,0,0,0,1,0,0,0]},"MANGANELLO GIADA":{"Gen":[1,0,4,0,6,6,0,0,0,0,0,0,0,0,0],"Feb":[1,0,0,0,7,7,0,0,0,0,0,0,0,0,0],"Mar":[2,0,5,0,7,1,0,0,0,0,0,1,0,0,0],"Apr":[0,0,1,0,2,1,1,11,0,0,0,0,0,0,0],"Mag":[0,0,2,0,9,0,1,0,0,0,0,1,0,0,1],"Giu":[0,0,2,0,9,3,0,3,0,0,0,0,0,0,0],"Lug":[0,0,1,1,6,3,0,2,0,0,0,1,0,0,1],"Ago":[0,0,4,0,8,7,0,0,0,0,0,0,0,0,0],"Set":[0,0,1,0,4,2,0,0,0,0,0,0,0,0,0],"Ott":[0,0,1,3,10,1,1,0,0,0,0,1,0,0,0],"Nov":[0,0,2,0,5,4,0,9,0,0,0,0,0,0,0],"Dic":[0,0,3,0,3,3,0,6,0,0,0,0,0,0,0]},"MANGIONE DEBORA":{"Gen":[0,0,1,0,0,0,15,0,0,0,0,0,3,0,0],"Feb":[0,0,0,0,0,0,0,0,0,1,0,0,1,0,1],"Mar":[3,0,0,0,0,0,0,0,0,8,0,0,0,0,5],"Apr":[0,0,1,0,0,1,0,1,0,1,0,0,1,3,3],"Mag":[0,0,0,0,0,1,0,2,0,1,0,0,3,2,0],"Giu":[0,0,0,0,0,0,2,14,0,2,0,0,0,0,0],"Lug":[1,0,2,1,0,0,2,4,0,4,0,0,3,1,0],"Ago":[0,0,0,0,0,0,1,2,0,1,0,0,4,2,0],"Set":[0,0,3,1,0,5,2,1,0,2,0,0,6,0,0],"Ott":[1,0,2,0,0,3,0,1,0,5,0,1,3,1,1],"Nov":[0,1,0,0,0,1,1,5,0,0,0,0,2,1,0],"Dic":[0,1,0,0,0,2,10,1,0,2,0,0,3,0,1]},"MARIANI TIZIANO":{"Gen":[0,0,8,3,0,6,0,0,0,0,0,0,0,0,0],"Feb":[1,0,4,6,0,8,0,0,0,0,0,0,0,0,0],"Mar":[0,0,10,3,0,4,0,0,0,0,0,1,0,0,0],"Apr":[0,0,6,5,0,2,1,0,0,0,0,0,0,0,0],"Mag":[2,0,8,2,0,6,0,0,0,0,0,0,0,0,0],"Giu":[0,0,12,3,0,3,0,0,0,0,0,0,0,0,0],"Lug":[2,0,6,5,0,5,0,0,0,0,0,1,0,0,0],"Ago":[1,0,6,1,0,1,0,0,0,0,0,1,0,0,0],"Set":[1,0,11,2,0,3,0,0,0,0,0,0,0,0,1],"Ott":[0,0,5,3,0,4,3,3,0,0,0,0,0,0,0],"Nov":[0,0,5,0,0,0,14,1,0,0,0,1,0,0,0],"Dic":[0,0,9,1,0,3,0,0,0,0,0,0,0,0,0]},"MARINI FRANCESCA":{"Gen":[0,0,1,0,3,4,0,0,0,1,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,1,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,1,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,2,0,0],"Dic":[0,0,0,0,3,3,0,0,0,0,0,0,2,0,0]},"MARTELLINI MARIA CHIARA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[2,0,1,0,0,1,0,0,0,0,0,0,0,0,1],"Giu":[5,0,0,0,0,3,0,0,0,0,0,0,0,0,9],"Lug":[2,0,0,0,0,2,0,0,0,0,0,0,0,0,5],"Ago":[0,0,4,1,0,3,0,0,0,0,0,2,0,0,1],"Set":[1,0,4,0,0,5,0,0,0,0,0,2,0,0,3],"Ott":[0,0,7,0,0,6,0,0,0,0,0,1,0,0,1],"Nov":[0,0,3,3,0,3,1,5,0,0,0,1,0,0,1],"Dic":[0,0,2,0,6,5,0,0,0,0,0,0,0,0,2]},"MASTRANGELO PIETRO":{"Gen":[3,0,1,1,5,3,0,1,0,1,0,0,0,1,0],"Feb":[0,0,0,0,6,1,0,0,0,1,0,0,5,4,0],"Mar":[0,0,0,0,1,0,0,0,0,0,0,0,8,6,1],"Apr":[0,0,0,0,1,1,0,0,0,1,3,0,4,2,0],"Mag":[0,0,1,0,1,1,0,0,0,1,6,0,4,2,0],"Giu":[0,0,0,0,4,2,0,0,0,2,5,1,4,0,0],"Lug":[0,1,1,0,3,2,0,0,0,1,3,0,3,3,0],"Ago":[0,0,0,0,2,0,0,0,0,2,0,0,0,0,0],"Set":[0,0,0,0,7,2,4,0,0,0,1,0,1,0,1],"Ott":[0,0,1,0,4,2,0,3,0,2,5,0,3,0,0],"Nov":[0,0,1,0,6,0,1,0,0,1,6,0,1,1,0],"Dic":[0,0,0,0,2,0,0,0,0,0,2,0,4,2,0]},"MASTROIANNI ANGELIKA":{"Gen":[0,0,0,0,0,0,0,0,5,2,5,0,1,2,0],"Feb":[3,0,0,0,0,0,0,0,3,1,7,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,4,0,6,0,2,0,0],"Apr":[2,0,0,0,0,0,0,0,7,1,3,0,2,0,0],"Mag":[0,0,0,0,0,0,0,1,7,0,2,0,1,1,0],"Giu":[1,0,0,0,0,0,0,1,7,0,3,1,0,0,0],"Lug":[2,0,2,0,0,1,0,0,7,1,2,0,0,1,0],"Ago":[2,0,0,0,0,0,0,0,2,0,1,0,2,0,0],"Set":[2,0,0,0,0,0,0,0,9,0,2,0,2,1,0],"Ott":[3,0,0,0,0,0,0,0,6,0,4,0,1,1,0],"Nov":[0,0,1,0,0,0,0,0,7,0,1,0,1,0,0],"Dic":[0,0,0,0,0,0,0,0,13,1,4,0,2,0,0]},"MIGGIANO MARIA ROSARIA":{"Gen":[0,0,0,0,0,0,14,2,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,5,9,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,13,1,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,5,7,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,3,6,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,10,5,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,15,6,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,10,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,13,5,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,11,3,0,0,0,1,0,0,0],"Nov":[0,0,0,0,0,0,16,1,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,8,8,0,0,0,0,0,0,0]},"MONFORTE NICOLO'":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[1,0,4,1,3,2,1,1,0,0,0,0,0,0,1],"Ott":[0,0,1,0,3,2,2,6,0,0,0,0,0,0,0],"Nov":[0,0,2,0,1,2,0,10,0,0,0,0,0,0,0],"Dic":[0,0,0,0,1,6,0,0,0,0,0,0,0,0,0]},"MONTEFERRANTI LUCIA":{"Gen":[2,0,1,0,0,0,0,0,12,0,0,0,0,0,0],"Feb":[1,0,0,1,0,0,0,0,12,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,13,0,0,0,0,0,0],"Apr":[1,0,0,0,0,0,0,0,10,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,12,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,13,0,0,0,0,0,0],"Lug":[0,0,0,0,0,1,0,0,11,0,0,0,0,0,0],"Ago":[3,0,0,0,0,0,0,0,15,0,0,0,0,0,0],"Set":[1,0,0,0,0,0,0,0,13,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,18,0,0,0,0,0,0],"Nov":[0,0,2,0,0,0,0,0,16,0,0,0,0,0,0],"Dic":[0,0,4,0,0,0,0,0,10,0,0,0,0,0,0]},"MORINI TOMMASO":{"Gen":[0,0,2,0,2,0,3,0,0,6,0,0,1,0,0],"Feb":[1,0,0,1,5,2,2,0,0,0,0,1,7,0,0],"Mar":[0,0,2,0,3,3,0,0,0,1,0,0,2,1,1],"Apr":[1,0,2,0,6,2,0,1,0,1,0,0,4,2,1],"Mag":[0,0,2,0,4,5,0,0,0,0,0,0,6,1,0],"Giu":[0,0,0,0,3,0,0,0,0,0,0,0,1,0,0],"Lug":[0,0,0,1,6,4,1,0,0,0,0,0,4,2,0],"Ago":[0,0,3,0,2,0,7,1,0,2,0,0,3,3,0],"Set":[0,0,0,0,4,2,9,0,0,2,0,0,2,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,3,0,2,0,0,2,0,0,1,1,0],"Dic":[0,0,0,0,1,1,1,0,0,1,0,0,2,0,0]},"NAPPINI GUGLIELMO":{"Gen":[1,0,0,0,1,1,0,0,10,0,0,0,0,2,0],"Feb":[4,0,0,0,3,1,0,0,3,1,0,0,3,1,0],"Mar":[0,0,1,0,1,1,0,0,5,2,0,0,1,4,0],"Apr":[0,0,0,0,4,0,0,0,7,0,0,0,1,1,2],"Mag":[0,0,0,0,2,1,0,1,6,0,0,1,0,3,0],"Giu":[0,0,1,1,6,2,0,0,0,0,0,0,1,1,0],"Lug":[0,0,0,0,2,4,0,0,1,0,0,0,4,2,0],"Ago":[0,0,1,0,6,2,1,0,0,0,0,0,3,0,0],"Set":[1,0,0,0,3,2,4,0,2,1,0,0,0,1,1],"Ott":[0,0,1,0,2,0,8,0,1,1,0,0,1,1,0],"Nov":[0,0,0,0,3,1,2,0,2,0,0,0,0,0,1],"Dic":[0,0,0,0,1,0,0,0,0,0,0,0,1,0,1]},"NAVA NAZARENO":{"Gen":[0,0,3,0,0,1,8,0,0,0,0,0,0,0,1],"Feb":[0,0,2,2,2,2,5,2,0,0,0,0,0,0,2],"Mar":[0,0,1,0,2,5,0,4,0,0,0,0,0,0,0],"Apr":[0,0,2,2,9,3,2,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,2,3,0,10,0,0,0,0,0,0,0],"Giu":[0,0,2,5,8,1,3,0,0,0,0,1,0,0,1],"Lug":[0,0,0,0,3,3,0,0,0,0,0,0,0,0,0],"Ago":[0,0,2,1,10,4,0,3,0,0,0,1,0,0,1],"Set":[0,0,4,5,7,1,0,0,0,0,0,0,0,0,2],"Ott":[0,0,2,1,5,6,3,4,0,0,0,0,0,0,0],"Nov":[0,0,0,1,1,1,0,1,0,0,0,0,0,0,1],"Dic":[1,0,1,2,10,6,1,0,0,0,0,0,0,0,1]},"NENCIONI CLARA":{"Gen":[1,0,4,0,0,6,0,0,0,0,0,1,6,0,4],"Feb":[0,0,3,0,0,2,0,0,0,0,0,2,5,0,4],"Mar":[0,0,6,1,0,4,0,0,0,2,0,0,5,0,0],"Apr":[0,0,3,0,0,2,0,0,0,0,0,1,7,0,2],"Mag":[1,0,6,0,0,5,0,0,0,3,0,0,5,0,0],"Giu":[0,0,5,1,0,6,0,0,0,1,0,0,4,0,0],"Lug":[1,0,3,0,0,7,0,0,0,1,0,0,5,0,3],"Ago":[0,0,3,0,0,4,0,0,0,3,0,0,3,0,1],"Set":[0,0,4,4,0,1,0,0,0,2,0,1,5,0,0],"Ott":[0,0,3,1,0,7,0,0,0,3,0,1,3,0,0],"Nov":[0,0,3,0,0,3,0,0,0,2,0,0,2,1,1],"Dic":[0,0,0,1,0,1,0,0,0,0,0,0,2,3,0]},"NENCIONI FILIPPO":{"Gen":[0,0,1,0,0,3,0,0,0,0,0,0,3,0,2],"Feb":[0,0,1,0,0,9,0,0,0,0,0,0,7,0,2],"Mar":[0,0,0,0,0,8,0,0,0,0,0,1,5,0,3],"Apr":[1,0,0,0,0,11,0,0,0,0,0,0,1,0,1],"Mag":[0,0,4,2,0,5,0,0,0,1,0,1,5,0,1],"Giu":[0,0,6,0,0,4,0,1,0,1,0,2,3,0,2],"Lug":[0,0,1,1,0,3,0,0,0,6,0,0,7,0,1],"Ago":[1,0,2,1,0,1,0,0,0,4,0,0,2,0,1],"Set":[0,0,6,0,0,5,0,0,0,3,0,0,3,0,0],"Ott":[0,0,4,2,0,4,0,0,0,6,0,0,5,0,0],"Nov":[0,0,8,2,0,3,0,0,0,4,0,0,4,0,2],"Dic":[0,0,3,0,0,3,0,0,0,6,0,0,2,0,0]},"NERINI EDOARDO":{"Gen":[0,0,0,2,0,0,0,0,0,0,0,0,9,0,0],"Feb":[0,0,3,0,0,1,0,0,0,1,0,0,8,0,1],"Mar":[1,0,1,0,0,2,2,4,0,1,0,1,5,0,1],"Apr":[0,0,3,0,0,0,5,3,0,2,0,1,4,0,0],"Mag":[0,0,8,0,0,4,1,1,0,0,0,1,2,1,1],"Giu":[0,0,1,1,0,2,4,0,0,0,0,0,0,0,0],"Lug":[0,0,3,0,0,3,8,1,0,1,0,0,3,0,0],"Ago":[0,0,0,5,0,6,3,0,0,4,0,0,3,0,0],"Set":[0,0,6,0,0,4,1,2,0,3,0,1,2,0,0],"Ott":[0,0,4,0,0,0,1,2,0,2,0,0,4,0,0],"Nov":[0,0,4,0,0,4,1,0,0,1,0,0,3,0,2],"Dic":[0,0,1,0,0,2,1,8,0,2,0,0,5,0,1]},"NICOLOSI LUCA ANGELO":{"Gen":[0,0,4,6,0,9,0,0,0,0,0,0,0,0,0],"Feb":[1,0,5,1,0,5,0,0,0,0,0,1,0,0,1],"Mar":[0,0,8,0,0,6,0,0,0,0,0,0,0,0,0],"Apr":[0,0,8,1,0,5,0,0,0,0,0,0,0,0,0],"Mag":[3,0,5,4,0,1,0,0,0,0,0,0,0,0,0],"Giu":[0,0,5,1,0,1,0,0,0,0,0,0,0,0,0],"Lug":[0,0,7,5,0,5,0,1,0,0,0,0,0,0,0],"Ago":[0,0,15,1,0,3,0,0,0,0,0,2,0,0,0],"Set":[0,0,9,4,0,3,0,0,0,0,0,1,0,0,0],"Ott":[0,0,0,0,0,2,0,0,0,0,0,0,0,0,0],"Nov":[1,0,8,5,0,5,0,0,0,0,0,1,0,0,0],"Dic":[1,0,8,4,0,6,0,0,0,0,0,0,0,0,0]},"PAGNI TAMARA":{"Gen":[0,0,0,2,4,1,0,0,0,2,0,0,3,2,0],"Feb":[0,0,0,1,8,0,0,0,0,0,0,0,4,2,0],"Mar":[1,0,1,1,3,2,0,1,0,0,0,0,3,4,0],"Apr":[0,0,3,0,3,4,0,0,0,1,0,0,4,3,0],"Mag":[0,0,0,0,1,0,0,10,0,1,0,0,1,1,0],"Giu":[0,0,0,0,3,4,0,0,0,2,0,1,6,1,0],"Lug":[0,0,5,0,5,1,0,1,0,3,0,0,2,0,1],"Ago":[0,0,2,0,2,5,0,0,0,2,0,0,7,1,0],"Set":[0,0,0,0,0,0,0,0,0,1,0,0,0,0,0],"Ott":[0,0,2,0,0,1,0,0,0,4,0,0,3,1,0],"Nov":[0,0,0,3,2,3,0,1,0,1,0,0,7,1,0],"Dic":[0,0,2,1,2,3,0,0,0,1,0,0,3,3,0]},"PALMIERI ELEONORA":{"Gen":[0,0,4,4,0,0,7,3,0,0,0,0,0,0,0],"Feb":[0,0,3,1,0,0,2,11,0,0,0,0,0,0,0],"Mar":[0,0,7,2,0,5,1,1,0,0,0,2,0,0,0],"Apr":[1,0,5,2,0,5,0,2,0,0,0,0,0,0,0],"Mag":[0,0,6,1,0,4,6,1,0,0,0,1,0,0,0],"Giu":[0,0,8,0,0,3,3,1,0,0,0,2,0,0,1],"Lug":[0,0,7,0,0,5,3,0,0,0,0,3,0,0,1],"Ago":[1,0,3,0,0,1,4,0,0,0,0,0,0,0,0],"Set":[0,0,7,2,0,6,2,0,0,0,0,0,0,0,1],"Ott":[0,0,4,0,0,0,2,11,0,0,0,0,0,0,1],"Nov":[0,0,4,1,0,9,0,0,0,0,0,0,5,0,2],"Dic":[0,0,5,1,0,3,0,0,0,0,0,1,0,1,3]},"PANZERA GIULIA":{"Gen":[0,0,0,0,6,3,1,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,1,0,5,5,0,0,0,1,0,0,0],"Mar":[0,0,4,1,7,4,0,1,0,0,0,0,0,0,0],"Apr":[0,0,2,0,7,3,1,0,0,0,0,0,0,0,0],"Mag":[0,0,2,0,7,4,2,3,0,0,0,0,0,0,0],"Giu":[0,0,1,1,2,5,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,5,2,4,3,0,0,0,0,0,0,1],"Ago":[0,0,1,0,6,4,4,5,0,0,0,0,0,0,0],"Set":[0,0,2,2,3,4,1,7,0,0,0,0,0,0,0],"Ott":[0,0,1,0,9,2,0,0,0,0,0,1,0,0,0],"Nov":[0,0,2,1,4,1,1,5,0,0,0,0,0,0,0],"Dic":[0,0,1,2,5,6,6,0,0,0,0,0,0,0,0]},"PAOLI ARIANNA":{"Gen":[0,0,0,0,0,0,8,14,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,9,6,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,5,6,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,6,12,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,13,6,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,7,9,0,0,0,0,0,1,0],"Lug":[0,0,0,0,0,1,10,8,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,16,6,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,5,3,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,14,5,0,0,0,0,0,0,0],"Nov":[0,0,0,0,2,3,7,8,1,0,0,0,1,0,0],"Dic":[0,0,3,0,3,4,9,9,0,0,0,0,3,0,0]},"PARADISI MARILENA":{"Gen":[1,1,3,2,0,2,0,0,0,2,0,0,6,0,0],"Feb":[0,0,3,0,0,4,0,0,0,5,0,0,6,0,0],"Mar":[0,0,6,0,0,2,0,2,0,3,0,0,4,0,0],"Apr":[0,0,3,0,0,3,0,0,0,2,0,1,5,0,0],"Mag":[0,0,0,0,0,3,0,10,0,2,0,1,1,0,0],"Giu":[0,0,2,0,0,6,0,1,0,4,0,0,5,0,0],"Lug":[0,0,1,0,0,4,0,0,0,3,0,0,8,0,1],"Ago":[0,0,0,0,0,3,0,0,0,1,0,0,4,2,0],"Set":[1,0,4,0,0,4,1,0,0,3,0,0,5,1,0],"Ott":[0,0,3,3,0,3,0,0,0,0,0,0,7,3,1],"Nov":[0,0,4,0,0,1,1,0,0,4,0,0,6,4,0],"Dic":[0,0,2,0,0,2,4,0,0,2,0,0,2,1,0]},"PASQUINELLI SARA":{"Gen":[0,0,12,2,0,4,0,0,0,0,0,0,0,0,0],"Feb":[0,0,9,2,0,7,0,0,0,0,0,0,0,0,0],"Mar":[0,0,8,1,0,6,0,0,0,0,0,0,0,0,0],"Apr":[0,0,6,7,0,4,0,0,0,0,0,0,0,0,0],"Mag":[0,0,5,4,0,4,0,0,0,0,0,1,0,0,0],"Giu":[0,0,11,2,0,3,0,0,0,0,0,0,0,0,0],"Lug":[0,0,11,3,0,6,0,0,0,0,0,0,0,0,0],"Ago":[0,0,6,3,0,2,0,0,0,0,0,0,0,0,0],"Set":[1,0,2,4,0,1,0,0,0,0,0,0,0,0,0],"Ott":[0,0,7,1,0,3,0,0,0,0,0,0,1,0,2],"Nov":[0,0,0,0,1,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,7,3,0,2,0,0,0,0,0,1,0,0,0]},"PIERRO BIAGIO":{"Gen":[0,0,1,0,0,2,1,13,0,0,0,0,0,0,0],"Feb":[0,0,4,0,0,1,2,2,0,0,0,1,0,0,0],"Mar":[0,0,1,0,0,0,2,1,0,0,0,0,0,0,1],"Apr":[0,0,5,0,0,2,2,2,0,0,0,1,0,0,0],"Mag":[0,0,7,0,0,4,4,0,0,0,0,0,0,0,0],"Giu":[0,0,6,0,0,1,2,7,0,0,0,0,0,0,0],"Lug":[0,0,6,0,0,3,5,6,0,0,0,0,0,0,0],"Ago":[0,0,6,0,0,2,0,1,0,0,0,0,0,0,1],"Set":[0,0,0,0,0,0,1,1,0,0,0,0,0,0,0],"Ott":[0,0,0,1,0,0,0,5,0,0,0,1,0,0,0],"Nov":[0,0,5,1,0,1,6,1,0,0,0,0,0,0,0],"Dic":[0,0,2,0,0,0,8,0,0,0,0,1,0,0,0]},"POLI REKA":{"Gen":[4,0,8,3,0,3,0,4,0,0,0,0,0,0,0],"Feb":[0,0,8,2,0,5,0,2,0,0,0,0,0,0,1],"Mar":[0,0,4,1,0,2,0,7,0,0,0,0,0,0,2],"Apr":[2,0,2,1,0,4,0,14,0,0,0,0,0,0,0],"Mag":[1,0,5,0,0,1,0,11,0,0,0,0,0,0,0],"Giu":[1,0,15,0,0,2,0,4,0,0,0,0,0,0,0],"Lug":[0,0,4,1,0,0,0,4,0,0,0,0,0,0,0],"Ago":[4,0,9,3,0,4,0,5,0,0,0,0,0,0,0],"Set":[3,0,10,2,0,5,0,3,0,0,0,0,0,0,0],"Ott":[0,0,9,0,0,2,0,5,0,0,0,0,0,0,0],"Nov":[0,0,7,1,0,2,0,7,0,0,0,0,0,0,0],"Dic":[2,0,5,2,0,5,0,4,0,0,0,0,0,0,1]},"POLLI FRANCESCO":{"Gen":[0,0,1,0,8,1,0,0,0,2,0,0,7,0,0],"Feb":[0,0,2,1,5,0,0,0,0,3,0,0,5,0,1],"Mar":[0,0,0,3,4,0,1,0,0,1,0,1,2,0,0],"Apr":[0,0,1,0,4,1,11,1,0,0,0,0,0,0,0],"Mag":[0,0,2,0,5,5,0,0,0,2,0,0,4,0,0],"Giu":[0,0,1,0,7,5,0,0,0,1,0,0,1,0,0],"Lug":[0,0,0,1,6,1,1,0,0,1,0,0,2,0,0],"Ago":[0,0,0,3,6,1,0,0,0,1,0,0,3,1,1],"Set":[0,0,1,0,5,2,1,0,0,0,0,1,3,1,0],"Ott":[0,0,2,1,8,0,0,0,0,2,0,0,3,0,1],"Nov":[0,0,0,0,3,2,1,6,0,0,0,0,2,0,0],"Dic":[0,0,0,0,7,2,1,6,0,1,0,0,2,1,0]},"POSTIFERI SABRINA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,1,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,14,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,6,0,0],"Lug":[0,0,0,0,0,0,0,1,0,0,0,0,19,0,2],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,20,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,13,1,0],"Ott":[1,0,1,0,0,1,0,0,0,0,0,0,3,9,2],"Nov":[0,0,1,1,0,2,0,4,4,0,0,0,3,1,0],"Dic":[0,0,0,0,0,3,0,5,5,2,0,0,3,2,1]},"PRATESI LETIZIA":{"Gen":[0,0,4,6,0,5,0,0,0,0,0,0,0,0,0],"Feb":[0,0,9,8,0,3,0,0,0,0,0,0,0,0,0],"Mar":[0,0,8,1,0,2,0,0,0,0,0,1,0,0,0],"Apr":[1,0,7,1,0,5,0,0,0,0,0,0,0,0,0],"Mag":[1,0,5,5,0,7,0,0,0,0,0,0,0,0,0],"Giu":[1,0,9,3,0,2,0,0,0,0,0,1,0,0,0],"Lug":[2,0,7,5,0,3,0,0,0,0,0,2,0,0,0],"Ago":[0,0,6,2,0,4,0,0,0,0,0,0,0,0,0],"Set":[2,0,5,0,0,3,0,0,0,0,0,1,0,0,0],"Ott":[0,0,10,5,0,2,0,0,0,0,0,1,0,0,0],"Nov":[0,0,7,3,0,2,0,0,0,0,0,0,0,0,0],"Dic":[0,0,8,1,1,6,0,0,0,0,0,1,0,0,0]},"PROTEI NOEMI":{"Gen":[5,0,1,0,0,0,0,0,8,4,0,0,2,0,1],"Feb":[2,0,1,0,0,3,0,1,6,0,0,0,4,0,1],"Mar":[0,0,0,0,0,3,0,1,4,3,0,0,3,0,2],"Apr":[1,0,1,0,0,1,0,0,4,2,0,2,2,0,1],"Mag":[0,0,4,0,0,0,0,0,12,1,0,0,4,0,0],"Giu":[0,0,1,0,0,1,0,2,7,3,0,0,3,0,0],"Lug":[4,0,2,0,0,0,0,0,1,3,0,0,5,0,1],"Ago":[1,0,0,0,0,1,1,0,5,3,0,1,3,0,0],"Set":[1,0,1,2,0,6,0,1,0,1,0,2,2,0,1],"Ott":[1,0,0,0,0,3,0,0,4,5,0,0,5,0,0],"Nov":[0,0,0,0,0,0,3,1,11,3,0,1,2,0,0],"Dic":[0,0,0,0,0,2,1,0,4,4,0,1,3,1,0]},"PUCCIO MARCO":{"Gen":[1,0,0,0,1,0,4,0,0,0,7,0,1,1,0],"Feb":[0,0,0,0,3,1,2,0,0,0,7,1,1,2,0],"Mar":[0,0,0,0,1,0,0,1,0,2,2,0,2,1,0],"Apr":[0,0,4,0,1,1,0,0,0,1,4,1,5,1,0],"Mag":[1,0,0,0,3,4,0,0,0,1,5,0,3,1,1],"Giu":[0,0,2,0,5,1,1,1,0,2,5,0,1,4,0],"Lug":[1,0,0,0,3,5,0,0,0,2,6,0,2,3,0],"Ago":[0,0,1,0,3,0,1,0,0,1,2,1,1,3,0],"Set":[0,0,3,0,4,2,0,0,0,2,7,0,0,3,0],"Ott":[0,0,0,0,3,2,0,5,0,2,1,0,1,3,0],"Nov":[0,0,1,0,1,3,0,1,0,0,6,0,2,3,0],"Dic":[0,0,1,0,3,8,0,0,0,1,6,0,5,1,0]},"PULEO GIUSEPPINA":{"Gen":[2,0,1,1,0,0,0,1,5,1,0,0,1,4,1],"Feb":[5,0,0,2,0,0,0,0,8,2,0,0,1,3,0],"Mar":[1,0,0,0,0,0,0,0,8,1,0,0,4,3,0],"Apr":[2,0,2,0,0,0,0,0,7,1,0,0,2,0,5],"Mag":[0,0,1,0,0,0,0,0,8,3,0,0,2,0,0],"Giu":[0,0,1,0,0,0,0,0,10,1,0,0,3,0,1],"Lug":[2,0,3,0,0,0,0,0,12,2,0,0,3,0,2],"Ago":[0,0,0,0,0,0,0,0,10,0,0,0,0,1,0],"Set":[0,0,0,0,0,0,0,0,2,2,0,0,14,4,0],"Ott":[0,0,0,0,0,0,0,0,5,1,0,0,1,0,1],"Nov":[0,0,0,0,0,0,0,0,4,2,0,0,3,1,1],"Dic":[0,0,1,0,0,0,0,0,11,3,0,0,1,1,0]},"PULITI SANDRA":{"Gen":[0,5,1,0,0,3,0,0,0,2,0,0,2,1,0],"Feb":[0,2,2,2,0,0,0,0,0,1,0,1,6,1,0],"Mar":[0,3,0,0,0,6,0,1,0,3,0,0,4,0,0],"Apr":[0,6,2,1,0,3,0,0,0,1,0,0,2,3,0],"Mag":[0,2,3,0,0,2,0,0,0,1,0,0,3,1,0],"Giu":[0,3,0,1,0,1,0,0,0,1,0,0,7,2,0],"Lug":[1,4,1,1,0,3,0,0,0,3,0,1,2,1,0],"Ago":[0,8,4,0,0,2,1,0,0,0,0,1,3,2,0],"Set":[0,1,0,0,0,0,0,1,0,1,0,0,1,2,1],"Ott":[0,3,1,1,0,2,0,8,0,0,0,1,0,0,0],"Nov":[0,4,1,2,0,0,0,0,0,1,0,0,5,0,1],"Dic":[1,5,3,0,1,1,0,0,0,2,0,0,2,2,1]},"QUIRINI NOEMI":{"Gen":[0,0,3,0,0,1,0,0,0,2,0,1,7,1,0],"Feb":[0,0,1,1,0,4,0,0,0,3,0,0,6,0,0],"Mar":[0,0,2,0,0,6,0,0,0,1,0,1,4,0,0],"Apr":[0,0,3,1,0,1,0,0,0,1,0,2,3,1,0],"Mag":[1,0,3,0,0,3,0,0,0,3,0,0,4,1,0],"Giu":[1,0,3,0,0,1,0,0,0,3,0,0,5,2,0],"Lug":[0,0,2,0,0,2,0,0,0,1,0,0,0,0,1],"Ago":[0,0,3,0,0,4,0,0,0,2,0,1,7,2,0],"Set":[0,0,3,0,0,2,4,0,0,1,0,0,3,0,0],"Ott":[0,0,1,0,0,3,5,0,0,0,0,0,5,1,0],"Nov":[0,0,0,0,0,3,0,0,0,2,0,0,4,1,1],"Dic":[0,0,0,0,0,3,0,0,0,2,0,0,10,2,0]},"RICCIARDI SIMONA":{"Gen":[0,0,1,3,0,0,5,9,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,2,8,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,16,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"RIDOLFI LORENZO":{"Gen":[0,0,4,1,8,4,1,2,0,0,0,0,0,0,0],"Feb":[0,0,1,2,1,0,2,7,0,0,0,1,0,0,0],"Mar":[0,0,1,1,4,2,1,1,0,0,0,0,0,0,1],"Apr":[1,0,1,2,1,6,1,1,0,0,0,0,0,0,2],"Mag":[0,0,6,0,7,1,2,3,0,0,0,0,0,0,0],"Giu":[0,0,3,1,6,5,1,0,0,0,0,1,0,0,1],"Lug":[0,0,1,1,9,5,2,0,0,0,0,0,0,0,0],"Ago":[0,0,2,0,2,3,0,1,0,0,0,1,0,0,0],"Set":[0,0,2,0,7,4,4,0,0,0,0,1,0,0,0],"Ott":[0,0,3,0,4,0,1,12,0,0,0,0,0,0,0],"Nov":[0,0,2,0,9,3,0,0,0,0,0,0,0,0,0],"Dic":[0,0,2,3,7,7,0,0,0,0,0,0,0,0,1]},"RIGUCCINI TERESA":{"Gen":[0,0,0,3,7,1,0,0,0,0,0,2,0,0,1],"Feb":[0,0,1,1,8,5,0,1,0,0,0,0,0,0,0],"Mar":[0,0,1,0,3,1,7,4,0,0,0,0,0,0,1],"Apr":[0,0,0,2,6,2,4,0,0,0,0,0,0,0,1],"Mag":[0,0,1,0,9,4,0,2,0,0,0,0,0,0,0],"Giu":[2,0,0,1,7,5,3,0,0,0,0,0,0,0,0],"Lug":[0,0,1,1,10,3,0,0,0,0,0,1,0,0,1],"Ago":[0,0,3,0,3,2,0,0,0,0,0,0,0,0,0],"Set":[0,0,1,0,7,3,0,3,0,0,0,0,0,0,0],"Ott":[0,0,4,0,10,3,0,1,0,0,0,1,0,0,0],"Nov":[0,0,0,1,9,4,0,3,0,0,0,0,0,0,1],"Dic":[1,0,2,4,3,2,1,1,0,0,0,0,0,0,0]},"RIPI STEFANO":{"Gen":[0,0,1,0,0,1,14,2,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,9,9,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,6,9,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,11,4,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,3,10,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,3,15,0,0,0,0,0,0,0,0],"Lug":[0,0,0,1,0,3,1,11,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,1,14,2,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,1,0,0,0,1,0,0,0],"Ott":[0,0,0,0,0,2,12,6,0,0,0,0,0,0,0],"Nov":[0,0,0,1,0,1,6,5,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,3,7,4,0,0,0,1,0,0,0]},"ROBI AGISA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"ROMANO ALESSANDRO":{"Gen":[0,0,1,1,2,1,0,0,0,3,0,0,3,3,2],"Feb":[0,0,1,0,0,1,0,0,0,2,0,0,5,2,0],"Mar":[0,0,0,0,3,5,0,0,0,2,0,0,6,1,1],"Apr":[0,0,0,0,4,0,0,0,0,3,0,0,1,4,0],"Mag":[0,0,0,0,3,1,0,0,0,5,0,0,7,3,0],"Giu":[0,0,2,0,2,3,0,0,0,3,0,0,4,5,0],"Lug":[0,0,0,0,3,0,0,0,0,0,0,0,3,0,0],"Ago":[2,0,0,0,0,1,2,1,0,0,0,0,4,3,0],"Set":[1,0,0,1,5,0,0,5,0,2,0,0,2,3,0],"Ott":[0,0,2,0,3,2,0,2,0,4,0,0,5,1,0],"Nov":[0,0,0,0,3,0,0,1,0,1,0,0,5,1,0],"Dic":[0,0,1,0,3,1,0,0,0,2,0,0,2,4,1]},"ROMANO ASSUNTA":{"Gen":[0,4,2,0,0,1,0,0,0,4,0,0,2,1,0],"Feb":[3,3,0,1,0,0,0,2,0,5,0,0,1,1,0],"Mar":[0,3,0,0,0,1,0,2,0,3,0,0,2,1,1],"Apr":[1,4,1,1,0,1,0,0,0,2,0,0,2,2,1],"Mag":[0,4,3,0,0,0,1,1,0,2,0,0,2,2,0],"Giu":[1,1,0,0,0,1,0,2,0,0,0,0,1,1,0],"Lug":[0,2,3,0,0,1,0,0,0,1,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[1,4,0,0,0,3,0,0,0,2,0,0,4,1,1],"Nov":[0,6,3,0,0,1,2,1,0,1,0,0,0,0,1],"Dic":[1,5,1,0,0,1,1,1,0,3,0,0,3,1,1]},"ROSSI BARBARA":{"Gen":[1,0,0,0,0,1,9,6,0,1,0,0,1,0,0],"Feb":[0,0,6,3,0,5,3,0,0,0,0,0,0,0,1],"Mar":[2,0,6,1,0,4,0,1,0,0,0,0,0,0,0],"Apr":[0,0,4,1,0,3,3,0,0,0,0,1,0,0,0],"Mag":[0,0,0,0,0,0,17,0,0,0,0,0,0,0,0],"Giu":[0,0,8,0,0,1,0,3,0,0,0,0,0,0,0],"Lug":[2,0,7,3,0,1,0,3,0,0,0,0,0,0,0],"Ago":[0,0,9,0,0,2,0,10,0,0,0,0,0,0,0],"Set":[0,0,5,2,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,10,3,0,1,3,1,0,0,0,0,0,0,0],"Nov":[0,0,9,0,0,1,0,4,0,0,0,1,0,0,0],"Dic":[1,0,3,3,0,3,3,3,0,0,0,0,0,0,0]},"SAMA'ALESSIA":{"Gen":[0,0,8,4,0,2,0,0,0,0,0,0,0,0,2],"Feb":[0,0,11,3,0,1,0,0,0,0,0,0,0,0,1],"Mar":[2,0,6,3,0,3,0,0,0,0,0,0,0,0,0],"Apr":[0,0,8,6,0,6,0,0,0,0,0,0,0,0,0],"Mag":[1,0,7,6,0,1,0,0,0,0,0,1,0,0,0],"Giu":[0,0,4,2,0,1,0,0,0,0,0,2,0,0,0],"Lug":[1,0,8,6,0,4,0,0,0,1,0,2,0,0,1],"Ago":[1,0,8,4,0,5,0,0,0,0,0,1,0,0,0],"Set":[0,0,10,5,0,2,0,0,0,0,0,2,0,0,0],"Ott":[0,0,9,3,0,3,0,0,0,0,0,0,0,0,0],"Nov":[0,0,9,1,0,3,0,0,0,0,0,2,0,0,0],"Dic":[0,0,10,2,0,3,0,0,0,0,0,3,0,0,0]},"SBROCCHI TOMMASO":{"Gen":[0,0,0,0,7,0,0,0,0,2,0,0,7,3,0],"Feb":[0,0,1,2,0,3,0,0,0,3,0,0,5,1,0],"Mar":[0,0,3,0,1,3,0,0,0,1,0,0,4,0,0],"Apr":[0,0,3,0,6,2,0,0,0,2,0,0,3,1,0],"Mag":[0,0,1,0,7,1,0,0,0,2,0,1,4,0,0],"Giu":[0,0,0,0,4,2,0,0,1,1,0,1,7,2,0],"Lug":[0,0,2,0,0,1,0,0,0,0,0,0,2,1,0],"Ago":[0,0,5,0,0,0,6,0,0,2,0,0,2,1,0],"Set":[0,0,2,0,2,2,7,0,0,1,0,0,3,1,0],"Ott":[0,0,2,0,5,2,0,0,0,1,0,1,3,4,1],"Nov":[0,0,0,0,1,0,0,0,0,0,0,0,4,1,0],"Dic":[0,0,0,0,2,0,0,0,0,1,0,0,3,0,0]},"SEMBOLONI ELENA":{"Gen":[1,0,2,0,3,3,2,0,0,0,0,0,0,0,0],"Feb":[0,0,4,0,3,8,1,2,0,0,0,0,0,0,2],"Mar":[1,0,3,0,4,4,1,0,0,0,0,0,0,0,0],"Apr":[0,0,4,3,11,2,0,1,0,0,0,0,0,0,0],"Mag":[0,0,1,0,0,0,2,13,0,0,0,0,0,0,0],"Giu":[1,0,1,0,2,2,2,0,0,0,0,0,0,0,0],"Lug":[1,0,3,0,8,2,3,1,0,0,0,0,0,0,1],"Ago":[0,0,1,0,4,2,0,5,0,0,0,0,0,0,1],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[2,0,0,2,0,2,0,0,0,0,0,1,0,0,1],"Nov":[0,0,1,0,4,5,6,0,0,0,0,0,0,0,0],"Dic":[1,0,3,0,3,5,5,0,0,0,0,0,0,0,0]},"SETTESOLDI CAMILLA":{"Gen":[0,2,3,0,0,4,0,0,0,3,0,2,0,2,0],"Feb":[0,1,4,0,0,1,0,0,0,1,0,0,4,2,0],"Mar":[0,2,1,1,0,0,0,1,0,2,0,0,2,2,0],"Apr":[0,1,3,0,0,0,0,1,0,6,0,0,4,1,0],"Mag":[0,4,3,0,0,0,0,0,0,3,0,1,2,1,1],"Giu":[0,0,2,0,0,3,0,0,0,5,0,0,1,2,0],"Lug":[0,2,0,0,0,0,0,0,0,5,0,0,2,0,0],"Ago":[0,2,0,1,0,2,0,0,0,4,0,0,2,2,3],"Set":[0,2,1,0,0,0,0,0,0,3,0,0,3,1,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,6,0,0,0,1,0,0,0,4,0,0,3,1,1],"Dic":[0,0,0,0,0,0,0,0,0,3,0,0,1,0,0]},"SEVERIN RAFFAELLA":{"Gen":[0,0,0,0,0,0,0,0,0,2,0,0,6,2,0],"Feb":[1,0,3,0,0,0,0,0,0,3,0,0,2,4,0],"Mar":[0,0,1,3,0,2,0,2,0,0,0,0,2,2,0],"Apr":[0,0,2,2,0,2,0,0,0,5,0,1,2,1,2],"Mag":[1,0,2,0,0,4,0,0,0,3,0,1,2,3,1],"Giu":[0,0,0,0,0,2,0,0,0,0,0,0,2,4,0],"Lug":[0,0,5,0,0,5,0,0,0,5,0,0,1,4,1],"Ago":[2,0,1,1,0,6,0,0,0,4,0,1,2,0,5],"Set":[1,0,1,0,0,1,0,0,0,2,0,0,5,5,5],"Ott":[0,0,0,0,0,0,0,0,0,1,0,0,7,2,0],"Nov":[0,0,3,0,0,1,5,0,0,0,0,0,5,2,2],"Dic":[0,2,2,0,0,0,7,0,0,2,0,0,5,2,1]},"SFETEA MIHAELA":{"Gen":[4,0,0,0,0,0,0,0,0,0,0,0,0,14,3],"Feb":[7,0,0,0,0,0,0,0,0,0,0,0,0,9,4],"Mar":[4,0,0,0,0,0,0,0,0,0,0,0,0,13,3],"Apr":[1,0,0,0,0,0,0,0,0,0,0,0,0,9,5],"Mag":[2,0,0,0,0,0,0,0,0,1,0,0,0,12,2],"Giu":[3,0,0,0,0,0,0,0,0,1,0,0,0,11,8],"Lug":[7,0,0,0,0,0,0,0,0,0,0,0,0,10,6],"Ago":[5,0,0,0,0,0,0,0,0,0,0,0,0,11,11],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,6,1],"Ott":[1,0,0,0,0,0,0,0,0,0,0,0,0,10,3],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,11,7],"Dic":[3,0,0,0,0,0,0,0,0,0,0,0,0,11,6]},"SORELLI ANTONELLA":{"Gen":[0,6,3,4,0,1,0,0,0,0,1,0,1,1,1],"Feb":[2,11,1,0,0,1,0,0,0,2,0,0,4,0,1],"Mar":[1,3,0,0,0,2,7,1,0,1,0,0,2,2,2],"Apr":[0,4,0,1,0,1,2,1,0,0,3,0,2,2,0],"Mag":[1,2,8,1,0,4,1,1,0,0,4,0,0,0,1],"Giu":[0,2,0,0,0,1,0,0,0,1,5,0,0,0,0],"Lug":[0,4,1,0,0,2,4,4,0,2,4,0,1,3,0],"Ago":[1,6,1,0,0,2,1,1,0,3,7,0,3,0,0],"Set":[0,6,1,0,0,1,0,0,0,2,4,0,2,1,0],"Ott":[0,6,2,0,0,2,1,0,0,2,5,0,4,2,0],"Nov":[0,0,2,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"SOZZI FRANCESCA":{"Gen":[3,0,3,1,0,2,0,0,0,3,0,0,8,2,1],"Feb":[0,0,7,0,0,0,0,0,0,1,0,0,4,5,1],"Mar":[3,0,4,0,0,2,0,0,0,1,0,0,4,3,2],"Apr":[1,0,3,0,0,2,0,0,0,2,0,0,8,3,2],"Mag":[1,0,1,0,0,1,0,0,0,4,0,0,3,3,3],"Giu":[3,0,1,0,0,2,0,0,0,1,0,0,3,9,0],"Lug":[1,0,2,0,0,0,0,0,0,1,0,0,2,1,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,1,0,0,0,3,0,0,5,3,0],"Dic":[0,2,0,0,0,1,0,0,0,4,0,0,10,3,1]},"SPOLVERINI COSTANZA":{"Gen":[0,0,1,1,0,0,0,0,0,0,0,0,0,0,0],"Feb":[1,0,7,4,0,8,0,0,0,0,0,0,0,0,1],"Mar":[1,0,9,0,0,7,0,0,0,0,0,0,0,0,0],"Apr":[0,0,9,5,1,3,0,0,0,0,0,0,0,0,0],"Mag":[0,0,7,3,0,5,0,0,0,0,0,1,0,0,0],"Giu":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Lug":[0,0,12,3,0,2,0,0,0,0,0,2,0,0,0],"Ago":[2,0,15,1,0,3,0,0,0,0,0,1,0,0,0],"Set":[0,0,5,1,0,1,0,0,0,0,0,1,0,0,0],"Ott":[1,0,10,2,0,4,0,0,0,0,0,1,0,0,0],"Nov":[0,0,10,4,0,5,0,0,0,0,0,1,0,0,0],"Dic":[1,0,9,4,0,3,0,0,0,0,0,2,0,0,0]},"STELLACCI GIULIA":{"Gen":[0,0,0,0,0,0,3,18,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,7,9,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,8,6,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,2,11,0,0,0,0,0,0,0],"Mag":[0,0,2,0,0,3,3,2,0,0,0,0,0,0,1],"Giu":[0,0,8,1,0,4,1,3,0,0,0,1,0,0,0],"Lug":[0,0,8,1,0,3,3,3,0,0,0,1,0,0,0],"Ago":[0,0,0,3,0,1,7,2,0,0,0,0,0,0,0],"Set":[1,0,4,0,0,3,9,2,0,0,0,0,0,0,1],"Ott":[1,0,5,2,0,1,8,2,0,0,0,0,0,0,0],"Nov":[0,0,6,3,0,5,4,0,0,0,0,0,0,0,0],"Dic":[0,0,5,2,0,5,2,1,0,0,0,0,0,0,0]},"STOPPIELLO EMILIANO":{"Gen":[1,0,0,0,2,1,0,0,9,2,0,0,0,0,0],"Feb":[1,0,0,0,4,0,0,0,5,2,0,0,2,0,0],"Mar":[0,0,0,0,1,0,0,0,7,0,0,0,1,0,0],"Apr":[0,0,2,0,1,0,0,0,7,0,0,0,2,0,0],"Mag":[0,0,0,0,2,1,0,0,10,0,0,0,4,0,0],"Giu":[0,0,0,0,1,2,0,0,9,1,0,0,0,1,0],"Lug":[1,0,0,0,1,0,0,0,3,0,0,0,0,0,0],"Ago":[3,0,0,0,2,2,0,0,5,1,0,0,8,0,0],"Set":[3,0,0,0,3,4,0,0,4,1,0,0,2,1,0],"Ott":[1,0,0,1,0,1,0,0,5,0,0,0,3,1,0],"Nov":[0,0,0,0,0,3,3,0,5,0,0,0,0,0,0],"Dic":[0,0,0,0,0,1,5,0,5,0,0,1,1,1,0]},"TAGLIAFERRI SILVIA":{"Gen":[1,1,0,0,3,1,0,0,0,2,0,0,10,1,0],"Feb":[1,5,1,0,4,0,0,0,0,0,0,0,5,0,0],"Mar":[0,1,0,0,1,1,0,0,0,1,0,0,3,1,0],"Apr":[0,0,1,0,2,1,0,0,0,4,2,0,5,2,0],"Mag":[0,0,2,0,0,1,0,0,0,2,5,1,0,2,0],"Giu":[1,0,2,0,0,0,0,0,1,0,3,0,8,2,0],"Lug":[0,0,0,0,0,0,1,0,0,1,2,0,5,2,0],"Ago":[0,0,2,0,3,0,0,0,0,1,6,0,6,2,0],"Set":[1,1,0,0,4,1,0,0,0,3,3,0,6,0,0],"Ott":[0,1,1,0,3,0,0,0,0,2,4,0,5,1,0],"Nov":[0,0,0,0,1,0,0,0,0,1,3,0,5,1,0],"Dic":[0,3,0,0,1,0,0,0,0,1,3,0,8,1,1]},"TAMBURINI SOFIA":{"Gen":[3,0,0,0,0,11,0,0,0,0,0,0,0,0,6],"Feb":[3,0,0,0,0,7,0,0,0,0,0,0,0,0,6],"Mar":[2,0,0,0,0,8,0,0,0,0,0,0,0,0,4],"Apr":[2,0,1,0,0,6,0,0,0,0,0,0,0,0,8],"Mag":[0,0,5,0,0,6,0,0,0,0,0,0,0,0,2],"Giu":[1,0,5,0,0,2,0,3,0,0,0,0,0,0,0],"Lug":[1,0,5,1,0,3,2,5,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Dic":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0]},"TAPINASSI ANDREA":{"Gen":[2,0,1,0,6,1,0,0,11,0,0,1,0,0,0],"Feb":[4,0,0,0,1,1,0,0,8,0,0,0,0,0,0],"Mar":[0,0,0,0,2,3,0,0,9,0,0,0,0,0,0],"Apr":[0,0,1,0,3,1,0,0,9,0,0,0,0,0,0],"Mag":[0,0,0,0,3,2,0,1,9,0,0,0,0,0,1],"Giu":[0,0,0,0,2,0,0,0,17,0,0,0,0,0,0],"Lug":[1,0,0,0,2,0,0,0,18,0,0,0,0,0,0],"Ago":[0,0,0,0,1,1,0,0,10,0,0,0,0,0,0],"Set":[3,0,0,0,4,3,0,0,10,0,0,0,0,0,0],"Ott":[2,0,1,0,4,4,0,0,13,0,0,0,0,0,0],"Nov":[0,0,0,0,6,1,0,0,13,0,0,0,0,0,0],"Dic":[2,0,1,0,5,2,0,0,11,0,0,0,0,0,0]},"TOSCANO SERENA":{"Gen":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"Mag":[1,0,6,1,0,3,0,0,0,0,0,0,0,0,1],"Giu":[0,0,2,0,0,16,0,0,0,0,0,0,0,0,0],"Lug":[1,0,9,2,0,7,0,0,0,0,0,1,0,0,0],"Ago":[0,0,6,2,0,3,0,0,0,0,0,1,0,0,0],"Set":[0,0,12,2,0,3,0,0,0,0,0,0,0,0,0],"Ott":[0,0,11,3,0,4,0,0,0,0,0,0,0,0,0],"Nov":[1,0,13,3,0,2,0,0,0,0,0,0,0,0,0],"Dic":[0,0,8,2,0,4,0,0,0,0,0,1,0,0,1]},"TURRIN GLORIA":{"Gen":[0,0,1,3,0,4,0,0,0,3,0,1,3,0,0],"Feb":[0,0,3,3,0,0,0,3,0,2,0,0,4,0,0],"Mar":[0,0,3,2,0,4,1,0,0,1,0,1,2,2,0],"Apr":[0,0,1,3,0,5,0,0,0,2,0,1,5,0,1],"Mag":[0,0,2,0,0,1,0,0,0,2,0,0,3,2,1],"Giu":[0,0,3,0,0,2,0,2,0,2,0,1,4,3,0],"Lug":[0,0,0,4,0,1,13,0,0,0,0,0,2,1,0],"Ago":[1,0,1,2,0,9,2,0,0,3,0,1,4,0,1],"Set":[0,0,1,1,0,0,0,0,0,2,0,0,1,1,0],"Ott":[0,0,3,0,0,2,0,0,0,3,0,0,6,5,0],"Nov":[0,0,1,0,0,1,5,0,0,3,0,0,3,5,1],"Dic":[2,0,0,0,0,2,2,8,0,1,0,0,1,3,1]},"VANNUCCI MATTEO":{"Gen":[0,3,0,0,6,0,0,0,0,1,0,0,2,0,0],"Feb":[0,2,1,0,1,0,0,1,0,1,0,0,0,0,0],"Mar":[0,3,0,0,1,0,2,7,0,0,0,0,1,2,0],"Apr":[0,3,0,0,3,2,0,0,0,1,0,0,5,4,0],"Mag":[0,6,3,0,3,2,0,0,0,0,0,1,1,1,0],"Giu":[0,1,0,0,1,0,0,0,0,2,0,0,3,0,0],"Lug":[0,4,1,0,5,2,0,0,0,2,0,1,1,2,0],"Ago":[0,11,0,0,5,3,0,0,0,1,0,1,1,1,0],"Set":[0,2,0,0,4,4,5,0,0,1,0,0,0,3,0],"Ott":[0,7,0,0,1,0,0,0,0,0,0,0,4,0,0],"Nov":[0,4,0,0,2,2,1,0,0,3,0,0,3,1,0],"Dic":[0,5,1,0,4,1,0,0,0,5,0,0,3,0,0]},"VARGIU MATTEO":{"Gen":[0,0,10,2,0,3,0,3,0,0,0,0,0,0,0],"Feb":[0,0,3,3,0,3,1,3,0,0,0,0,0,0,0],"Mar":[1,0,5,6,0,2,0,3,0,0,0,0,0,0,0],"Apr":[0,0,7,5,0,3,3,1,0,0,0,0,0,0,0],"Mag":[1,0,8,3,0,3,0,1,0,0,0,0,0,0,0],"Giu":[0,0,6,0,0,3,3,3,0,0,0,0,0,0,1],"Lug":[0,0,3,3,0,4,3,1,0,0,0,1,0,0,0],"Ago":[0,0,8,3,0,1,3,4,0,0,0,0,0,0,1],"Set":[0,0,1,1,0,0,1,1,0,0,0,0,0,0,0],"Ott":[0,0,4,0,0,1,3,10,0,0,0,1,0,0,0],"Nov":[0,0,9,1,0,2,1,0,0,0,0,2,0,0,0],"Dic":[1,0,6,1,0,3,5,2,0,0,0,0,0,0,0]},"VENEROSO STEFANO":{"Gen":[1,0,1,0,0,4,0,0,0,3,0,0,8,2,0],"Feb":[0,0,5,0,0,2,1,0,0,3,0,2,3,0,0],"Mar":[0,0,0,1,0,4,1,1,0,1,0,0,2,2,1],"Apr":[1,0,4,0,0,4,0,0,0,1,0,0,7,1,1],"Mag":[0,0,2,0,0,3,0,2,0,1,0,0,5,4,0],"Giu":[0,0,0,2,0,3,0,2,0,2,0,1,1,3,1],"Lug":[0,0,2,0,0,0,0,3,0,0,0,0,1,1,0],"Ago":[2,1,3,1,0,1,0,0,0,5,0,1,5,3,0],"Set":[1,0,2,0,0,1,1,0,0,3,0,0,3,7,1],"Ott":[0,0,3,1,0,1,0,0,0,4,0,1,5,3,0],"Nov":[0,0,0,0,0,0,4,1,0,3,0,0,8,2,0],"Dic":[0,0,2,2,0,3,0,4,0,1,0,0,1,1,0]},"VINATTIERI GIULIA":{"Gen":[0,0,0,0,0,0,11,9,0,0,0,0,0,0,0],"Feb":[0,0,0,0,0,0,3,15,0,0,0,0,0,0,0],"Mar":[0,0,0,0,0,0,9,2,0,0,0,0,0,0,0],"Apr":[0,0,0,0,0,0,6,13,0,0,0,0,0,0,0],"Mag":[0,0,0,0,0,0,11,6,0,0,0,0,0,0,0],"Giu":[0,0,0,0,0,0,9,7,0,0,0,0,0,0,0],"Lug":[0,0,0,0,0,0,9,11,0,0,0,0,0,0,0],"Ago":[0,0,0,0,0,0,5,7,0,0,0,0,0,0,0],"Set":[0,0,0,0,0,0,6,10,0,0,0,0,0,0,0],"Ott":[0,0,0,0,0,0,14,5,0,0,0,0,0,0,0],"Nov":[0,0,0,0,0,0,7,14,0,0,0,0,0,0,0],"Dic":[1,0,7,2,0,9,0,0,0,0,0,0,0,0,1]},"ZAZZARA DEBORAH":{"Gen":[5,0,2,0,0,1,1,2,0,0,0,0,2,0,5],"Feb":[3,0,1,1,0,6,1,0,0,1,0,0,2,1,3],"Mar":[2,0,2,1,0,2,0,3,0,1,0,0,4,0,3],"Apr":[1,0,3,0,0,1,0,0,0,2,0,0,2,0,2],"Mag":[1,0,1,0,0,5,1,1,0,2,0,0,2,0,0],"Giu":[4,0,3,0,0,1,0,2,0,2,0,0,2,0,2],"Lug":[1,0,2,0,0,3,0,0,0,3,0,0,1,0,3],"Ago":[2,0,2,0,0,2,1,0,0,1,0,0,2,0,2],"Set":[4,0,2,0,0,2,1,0,0,0,0,0,1,0,3],"Ott":[2,0,1,0,0,5,1,0,0,2,0,0,4,0,8],"Nov":[0,0,1,0,0,2,1,2,0,1,0,0,0,2,3],"Dic":[1,0,2,0,0,2,0,0,0,3,0,0,2,2,3]}},"months":["Gen","Feb","Mar","Apr","Mag","Giu","Lug","Ago","Set","Ott","Nov","Dic"],"totals":{"CEROFOLINI IRENE":171,"GATTAI ILARIA":192,"FRANDI SILVIA":198,"GAGGELLI MATTEO":172,"DI ROSA ANDREA":182,"PULITI SANDRA":184,"PAGNI TAMARA":176,"LUMINI ENRICO":199,"MANGANELLO GIADA":188,"VARGIU MATTEO":190,"RIPI STEFANO":180,"FAGORZI ALESSANDRO":201,"RICCIARDI SIMONA":44,"ROSSI BARBARA":185,"MAGHERINI ANDREA":199,"FIORILLI IRENE":208,"TURRIN GLORIA":201,"DINI CHIARA":138,"GATTI MARTINA":157,"MANCE ERVIN":170,"SEMBOLONI ELENA":162,"PASQUINELLI SARA":165,"ALESSI ALBERTO":182,"FRANCHI SARA":193,"SEVERIN RAFFAELLA":189,"PUCCIO MARCO":215,"VANNUCCI MATTEO":183,"MORINI TOMMASO":161,"NERINI EDOARDO":195,"POSTIFERI SABRINA":131,"BIANCHI GRETA":179,"BELLUCCI GABI":189,"FERRI WALTER":220,"PANZERA GIULIA":180,"LO GIUDICE GUIDO":187,"GUGLIELMI MONICA":202,"FIORAVANTI CHIARA":197,"SAMA'ALESSIA":200,"BRUNI NIKOLAS":196,"SETTESOLDI CAMILLA":139,"TAGLIAFERRI SILVIA":186,"PIERRO BIAGIO":139,"NAPPINI GUGLIELMO":155,"POLLI FRANCESCO":192,"BARDACCI YARI":178,"CICERO SIMONE":38,"CAPPELLINI ELENA":160,"MAGLIOCCO SIMONA":195,"BIAGI ARIANNA":180,"GHELARDINI ANNA":192,"CIULLINI ALESSIO":186,"MASTROIANNI ANGELIKA":165,"BALDASSINI RICCARDO":172,"LORENZO GIULIA":111,"COZZA JESSICA":191,"VENEROSO STEFANO":197,"DE MARCHI VALENTINA":162,"BALLERINI GABRIELE":182,"STOPPIELLO EMILIANO":162,"CORTI DANIELE":187,"QUIRINI NOEMI":167,"BALLERINI LORENZO":145,"DI VITO JULIA":171,"GUALTIERI GIULIA":169,"BENEVENTI RAFFAELLA":166,"SBROCCHI TOMMASO":168,"GRAPPOLINI ANDREA":181,"MANGIONE DEBORA":173,"LAMPERI BENEDETTA":194,"FABBRI GIANLUCA":160,"FAROLFI GIACOMO":166,"GIANCOTTI TERESA":177,"NAVA NAZARENO":191,"RIDOLFI LORENZO":196,"CECCANTINI GIULIA":175,"D'ALEO GIOVANNA":193,"DI LIBERATORE ANTONELLA":193,"MALINAO RUTH":178,"MASTRANGELO PIETRO":179,"GALEOTTI MONICA":186,"BOGUTA RENATA":203,"PALMIERI ELEONORA":204,"MALLARDO SISTO":159,"ROMANO ALESSANDRO":177,"PARADISI MARILENA":200,"DERVISHAJ BRAHIM":187,"MIGGIANO MARIA ROSARIA":177,"FIORENTINO ROBERTA":185,"MARIANI TIZIANO":203,"MONTEFERRANTI LUCIA":172,"CIUFINI FILIPPO":225,"FALCO GENNARO":127,"RIGUCCINI TERESA":186,"CUNI ELVIRA":209,"TAPINASSI ANDREA":217,"BURCHI MASSIMILIANO":204,"CIALDELLA MICHELA":187,"PROTEI NOEMI":210,"MONFORTE NICOLO'":50,"ARRESTA ANTONIO":192,"NENCIONI FILIPPO":203,"NENCIONI CLARA":196,"MANETTI GIULIA":207,"FERRETTI ASHLEY":173,"NICOLOSI LUCA ANGELO":178,"PRATESI LETIZIA":184,"STELLACCI GIULIA":197,"PAOLI ARIANNA":223,"MARINI FRANCESCA":21,"SPOLVERINI COSTANZA":180,"VINATTIERI GIULIA":209,"CARNEVALI MARCO":232,"CINELLI ALIZA":248,"SOZZI FRANCESCA":156,"LASTRUCCI ENRICO":174,"MAGNI VALENTINA":235,"CALAMAI ARIANNA":240,"GERXI ROMINA":201,"SFETEA MIHAELA":225,"CAPOBIANCO TIZIANA":176,"POLI REKA":228,"SORELLI ANTONELLA":202,"TAMBURINI SOFIA":108,"CINI SILVIA":115,"MARTELLINI MARIA CHIARA":104,"GIUSTI FERREIRA NAYARA":43,"DEL CASTILLO PATRICIA":0,"BROGI TANIA":0,"BULTRINI ANTONELLA":206,"CIAMPOLINI GUENDALINA":57,"GOLINI SANDRA":62,"PULEO GIUSEPPINA":197,"CIAMPINELLI GINEVRA":194,"ROMANO ASSUNTA":136,"ZAZZARA DEBORAH":183,"ROBI AGISA":0,"TOSCANO SERENA":132,"ANDRIANI ASIA":127,"GIUSTI FERRERA NAYARA":10,"BALLINI GIULIA":0}}
+;
+
+const POST = DATA.postazioni;
+const MONTHS = DATA.months;
+const ANNUAL = DATA.annual;
+const MONTHLY = DATA.monthly;
+const TOTALS = DATA.totals;
+const INF_LIST = DATA.infermieri;
+
+const COLORS = [
+  '#1a56a0','#1a7a45','#b83232','#6e52b8','#9a6b1a',
+  '#b03277','#3a7a1a','#2a7ab8','#8a2a2a','#0f6040',
+  '#8a3a1a','#2a6a1a','#7a4a0a','#4a32a8','#0a5080'
+];
+
+let currentInf = null;
+let lineChart = null;
+
+function buildList() {
+  const list = document.getElementById('inf-list');
+  list.innerHTML = '';
+  INF_LIST.forEach(inf => {
+    const tot = ANNUAL[inf] ? ANNUAL[inf].reduce((a,b)=>a+b,0) : 0;
+    const div = document.createElement('div');
+    div.className = 'inf-item' + (tot === 0 ? ' inf-zero' : '');
+    div.dataset.inf = inf;
+    div.onclick = () => select(inf);
+    div.innerHTML = `<span class="inf-name">${inf}</span><span class="inf-total">${tot}</span>`;
+    list.appendChild(div);
+  });
+}
+
+function filterList() {
+  const q = document.getElementById('search').value.toLowerCase().trim();
+  let vis = 0;
+  document.querySelectorAll('.inf-item').forEach(el => {
+    const match = el.dataset.inf.toLowerCase().includes(q);
+    el.style.display = match ? '' : 'none';
+    if (match) vis++;
+  });
+  document.getElementById('count-badge').textContent = q ? `${vis} risultati` : '140 operatori';
+}
+
+function select(inf) {
+  currentInf = inf;
+  document.querySelectorAll('.inf-item').forEach(el => {
+    el.classList.toggle('active', el.dataset.inf === inf);
+  });
+  render(inf);
+}
+
+function render(inf) {
+  const ann = ANNUAL[inf] || new Array(15).fill(0);
+  const tot = ann.reduce((a,b)=>a+b,0);
+  const att = ann.filter(v=>v>0).length;
+  const maxIdx = ann.indexOf(Math.max(...ann));
+  const mainPost = tot > 0 ? POST[maxIdx] : '—';
+  const mon = MONTHLY[inf];
+
+  let bestMonth = '—', bestMonthVal = 0;
+  if (mon) {
+    MONTHS.forEach(m => {
+      const mv = (mon[m]||[]).reduce((a,b)=>a+b,0);
+      if (mv > bestMonthVal) { bestMonthVal = mv; bestMonth = m + ' (' + mv + ')'; }
+    });
+  }
+
+  const sorted = POST.map((p,i) => ({p,v:ann[i],i})).filter(x=>x.v>0).sort((a,b)=>b.v-a.v);
+  const maxVal = sorted.length ? sorted[0].v : 1;
+
+  const activePosts = sorted.map(({p,i}) => ({
+    label: p,
+    data: MONTHS.map(m => mon ? (mon[m]||new Array(15).fill(0))[i] : 0),
+    borderColor: COLORS[i], backgroundColor: COLORS[i]+'20',
+    fill: false, tension: 0.35, borderWidth: 1.8, pointRadius: 2
+  }));
+
+  const allVals = POST.flatMap((p,pi) => MONTHS.map(m => mon ? (mon[m]||new Array(15).fill(0))[pi] : 0));
+  const maxHm = Math.max(...allVals, 1);
+  const hmActive = POST.map((p,pi) => ({p,pi,row:MONTHS.map(m=>mon?(mon[m]||new Array(15).fill(0))[pi]:0)})).filter(r=>r.row.some(v=>v>0));
+
+  let hmRows = '';
+  hmActive.forEach(({p,pi,row}) => {
+    const rt = row.reduce((a,b)=>a+b,0);
+    const cells = row.map(v => {
+      if (!v) return '<td></td>';
+      const inten = v/maxHm;
+      const bg = `rgba(26,86,160,${(inten*0.75+0.08).toFixed(2)})`;
+      const tc = inten > 0.4 ? '#fff' : '#1a1917';
+      return `<td style="background:${bg};color:${tc}">${v}</td>`;
+    }).join('');
+    const rowColor = COLORS[pi];
+    hmRows += `<tr><td style="color:${rowColor}">${p}</td>${cells}<td style="font-weight:600;color:var(--text2)">${rt}</td></tr>`;
+  });
+
+  const emptyMsg = tot === 0 ? `<div style="padding:20px 0;font-size:13px;color:var(--text3)">Nessun turno registrato per questo operatore nel 2025.</div>` : '';
+
+  const barsHtml = tot > 0 ? sorted.map(({p,v,i}) => {
+    const pct = ((v / tot) * 100).toFixed(1).replace('.', ',');
+    const widthPct = Math.round(v/maxVal*100);
+    const label = widthPct >= 22 ? `${v} (${pct}%)` : (widthPct >= 10 ? `${v}` : '');
+    const tooltip = `${v} turni (${pct}%)`;
+    return `
+    <div class="bar-row" title="${tooltip}">
+      <div class="bar-label">${p}</div>
+      <div class="bar-track">
+        <div class="bar-fill" style="width:${widthPct}%;background:${COLORS[i]}">
+          <span class="bar-val">${label}</span>
+        </div>
+        ${widthPct < 10 ? `<span style="font-size:11px;color:var(--text2);padding-left:6px;font-family:'DM Mono',monospace">${v} (${pct}%)</span>` : ''}
+      </div>
+    </div>`;
+  }).join('') : emptyMsg;
+
+  const legendHtml = activePosts.map(ds => `
+    <span class="legend-item">
+      <span class="legend-dot" style="background:${ds.borderColor}"></span>${ds.label}
+    </span>`).join('');
+
+  document.getElementById('main-content').innerHTML = `
+    <div class="print-header">
+      <div class="print-header-left">
+        <div class="print-title">Postazioni Infermieri — Anno 2025</div>
+        <div class="print-sub">Pronto Soccorso / OBI</div>
+      </div>
+      <div class="print-coord">
+        <div class="print-coord-label">Coordinatori Infermieristici</div>
+        <div class="print-coord-name">Marta Perini · Massimo Solaro</div>
+      </div>
+    </div>
+
+    <div class="operator-header">
+      <div style="flex:1">
+        <div class="operator-name">${inf}</div>
+        <div class="operator-meta">Infermiere PS/OBI · Anno 2025</div>
+      </div>
+      ${tot > 0 ? `<button class="print-btn" onclick="window.print()">
+        <svg viewBox="0 0 24 24"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+        Stampa / Salva PDF
+      </button>` : ''}
+    </div>
+
+    <div class="metrics-grid">
+      <div class="metric">
+        <div class="metric-label">Turni totali</div>
+        <div class="metric-value">${tot}</div>
+        <div class="metric-sub">anno 2025</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Postazione principale</div>
+        <div class="metric-value" style="font-size:18px;letter-spacing:-.3px">${mainPost}</div>
+        <div class="metric-sub">${tot > 0 ? ann[maxIdx] + ' turni' : ''}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Postazioni attive</div>
+        <div class="metric-value">${att}</div>
+        <div class="metric-sub">su 15 disponibili</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Mese più attivo</div>
+        <div class="metric-value" style="font-size:16px;letter-spacing:-.2px">${bestMonth}</div>
+        <div class="metric-sub">&nbsp;</div>
+      </div>
+    </div>
+
+    <div class="charts-grid">
+      <div class="card">
+        <div class="card-title">Turni per postazione</div>
+        ${barsHtml}
+      </div>
+      <div class="card">
+        <div class="card-title">Andamento mensile per postazione</div>
+        ${tot > 0 ? '<div class="chart-wrap"><canvas id="line-chart"></canvas></div><div class="legend" id="legend">' + legendHtml + '</div>' : emptyMsg}
+      </div>
+    </div>
+
+    ${tot > 0 ? `
+    <div class="card">
+      <div class="card-title">Distribuzione mensile — mappa di calore</div>
+      <div style="overflow-x:auto">
+        <table class="hm-table">
+          <thead><tr>
+            <th>Postazione</th>
+            ${MONTHS.map(m=>'<th>'+m+'</th>').join('')}
+            <th>Tot.</th>
+          </tr></thead>
+          <tbody>${hmRows}</tbody>
+        </table>
+      </div>
+    </div>` : ''}
+  `;
+
+  if (tot > 0 && lineChart) { lineChart.destroy(); lineChart = null; }
+  if (tot > 0 && activePosts.length) {
+    lineChart = new Chart(document.getElementById('line-chart'), {
+      type: 'line',
+      data: { labels: MONTHS, datasets: activePosts },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: {
+          x: { grid: { display: false }, ticks: { font: { size: 10, family: 'DM Sans' } } },
+          y: { beginAtZero: true, grid: { color: 'rgba(0,0,0,.05)' }, ticks: { font: { size: 10, family: 'DM Mono' } } }
+        }
+      }
+    });
+  }
+}
+
+buildList();
+</script>
+</body>
+</html>
